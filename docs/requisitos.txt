@@ -1,0 +1,53 @@
+Requisitos Funcionais
+
+Autenticação e gestão de utilizadores
+
+RF01: O sistema deve permitir o início e o fim de sessão com validação de credenciais (email e palavra-passe).
+RF02: O sistema deve permitir a recuperação de palavra-passe através de uma ligação enviada por email.
+RF03: O sistema deve permitir o auto-registo de novos utilizadores, que ficam sempre com o papel de Cliente. Para cada utilizador são guardados nome, email, morada, telefone e NIF.
+RF04: O Administrador deve poder criar, consultar, atualizar e remover utilizadores e atribuir-lhes papéis (Role).
+RF05: O utilizador deve poder consultar e atualizar os seus próprios dados.
+
+Catálogo
+
+RF06: O Administrador deve poder gerir (CRUD) as Categorias, as Localizações e os Modelos de equipamento (marca, nome do modelo e categoria).
+RF07: O Administrador deve poder registar, atualizar e remover Máquinas, indicando o modelo, a localização, a matrícula/identificação, o preço por dia e uma ou mais fotografias.
+RF08: Qualquer utilizador deve poder consultar o catálogo e os detalhes de cada máquina.
+RF09: O sistema deve permitir pesquisar e filtrar máquinas por categoria, marca/modelo, localização, faixa de preço e disponibilidade num intervalo de datas.
+
+Alugueres
+
+RF10: O Cliente deve poder selecionar uma ou mais máquinas, escolher o intervalo de datas e submeter um pedido de aluguer.
+RF11: O sistema deve impedir pedidos cujo intervalo se sobreponha a um aluguer já aprovado ou ativo da mesma máquina, ou a um período de manutenção dessa máquina. Não são aceites datas no passado nem uma data de fim anterior à de início.
+RF12: O sistema deve calcular automaticamente o valor total do aluguer: número de dias × preço diário da máquina.
+RF13: O Administrador deve poder aprovar ou rejeitar pedidos pendentes. O Cliente deve poder cancelar os seus pedidos enquanto estiverem pendentes.
+RF14: O Administrador deve poder registar a devolução de uma máquina (data real de devolução). Se esta ultrapassar a data máxima de devolução, o sistema calcula e regista a penalização (penalty_price) com base nos dias de atraso. A regra exata da penalização é definida pelo grupo (por exemplo, preço diário × dias de atraso).
+RF15: O Cliente deve poder consultar o histórico e o estado dos seus alugueres.
+
+Pagamentos
+
+RF16: O sistema deve gerar um pagamento associado a um ou mais alugueres submetidos em conjunto, com data de emissão, valor total e estado. O valor total do pagamento é a soma dos alugueres que lhe pertencem, mais as penalizações, se existirem.
+RF17: O Administrador deve poder atualizar o estado de um pagamento (por exemplo, pendente, pago, falhado).
+
+Manutenção e estado das máquinas
+
+RF18: O Administrador deve poder alterar manualmente o estado de uma máquina (por exemplo, disponível, em manutenção, indisponível).
+RF19: O Administrador deve poder registar manutenções (data de início, data de fim, motivo e custo). O sistema mantém o histórico completo por máquina, e uma máquina em manutenção não pode ser alugada nesse período.
+
+Dashboard
+
+RF20: O sistema deve disponibilizar um dashboard.
+Para o Administrador: número de máquinas por estado, alugueres ativos e pendentes, devoluções em atraso, máquinas mais alugadas e receita.
+Para o Cliente: os seus alugueres ativos, pendentes e passados.
+
+API
+
+RF21: O sistema deve disponibilizar uma API RESTful com operações CRUD sobre os recursos principais, com autenticação e respostas em JSON.
+Requisitos Não Funcionais
+RNF01 (Segurança): As palavras-passe devem ser guardadas com hash seguro (bcrypt/argon2) e a comunicação deve usar HTTPS. O sistema deve proteger-se contra as falhas mais comuns (CSRF, injeção de SQL, XSS).
+RNF02 (Controlo de acessos): As funcionalidades devem ser restringidas por papel. O Cliente só acede aos seus próprios dados, e as operações de administração só estão disponíveis ao Administrador.
+RNF03 (Desempenho): As páginas de listagem do catálogo devem carregar em menos de 2 segundos, com paginação e índices nas colunas de pesquisa, medido com o volume de dados de teste dos seeders.
+RNF04 (Responsividade): A interface deve adaptar-se a computadores, tablets e smartphones, com aspeto consistente (Bootstrap ou Tailwind).
+RNF05 (Integridade dos dados): A base de dados deve usar o motor InnoDB com chaves estrangeiras. As operações que envolvem várias tabelas (por exemplo, criar pagamento e alugueres) devem correr dentro de uma transação, para nunca ficar um registo sem o outro.
+RNF06 (Validação): Todos os dados de entrada devem ser validados no servidor, com mensagens de erro claras.
+RNF07 (Manutenibilidade e testes): O esquema deve ser criado através de Migrations e os dados de teste através de Factories e Seeders, para que a aplicação possa ser reposta de forma reproduzível.

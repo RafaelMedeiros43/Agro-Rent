@@ -1,0 +1,11 @@
+// Bootstrap 5 (RNF04 — interface responsiva e consistente)
+$primary: #2e7d32;   // verde "agrícola"
+$success: #2e7d32;
+
+@import 'bootstrap/scss/bootstrap';
+
+// Estilos próprios da AgroRent
+.machine-card img {
+    object-fit: cover;
+    height: 180px;
+}
