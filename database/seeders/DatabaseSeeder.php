@@ -21,5 +21,8 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
+
+        // Ordem (docs/CONTRATOS.md): utilizadores (A) → inventário (B) → alugueres e pagamentos (C)
+        $this->call(RentalSeeder::class);
     }
 }
