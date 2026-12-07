@@ -26,12 +26,10 @@ Plataforma web de **aluguer de máquinas agrícolas** (Projeto PW 2026/2027).
 | Interface | Blade + **Bootstrap 5** (Vite), gráficos com Chart.js |
 | Testes | PHPUnit (SQLite em memória) |
 | Idioma | Interface e mensagens em **português (pt-PT)** |
-| Colaboração | **GitHub** (repositório + Issues/Projects como quadro Kanban), 1 branch por funcionalidade, Pull Requests |
 
-**Não usamos:** Livewire, Inertia, Filament ou SPA. Só controllers + Blade, para que cada um consiga
-explicar o seu código na defesa.
 
-## 3. Decisões já tomadas (não mudar sem falar com o grupo)
+
+## 3. Decisões já tomadas 
 
 1. **Carrinho:** um pedido pode ter várias máquinas. Ao submeter cria-se **1 Payment + 1 Rental por máquina**,
    numa transação.
@@ -81,7 +79,7 @@ rentals (id, machine_id→machines, user_id→users, payment_id→payments, crea
 ## 5. Divisão do trabalho
 
 O enunciado obriga a que **cada aluno implemente pelo menos um recurso completo: base de dados → interface
-web → API (CRUD)**. Por isso dividimos **por áreas do diagrama**, e não por camadas (ninguém faz "só a API").
+web → API (CRUD)**. Por isso dividimos **por áreas do diagrama**, e não por camadas.
 
 ### Elemento A — Utilizadores, Autenticação e Dashboard *(pacote "Users")*
 
@@ -118,8 +116,7 @@ web → API (CRUD)**. Por isso dividimos **por áreas do diagrama**, e não por 
 | Área do admin: aprovar/rejeitar, levantamento, devolução, estado dos pagamentos | RF13, RF14, RF17 |
 | **API:** `rentals`, `payments` (CRUD + ações aprovar/rejeitar/levantar/devolver/cancelar) | RF21 |
 
-> A carga é parecida: o A tem a parte mais "técnica" (Auth0) e o dashboard, o B tem mais ecrãs CRUD,
-> o C tem a lógica de negócio mais complexa. Se alguém acabar antes, ajuda nos testes de outro elemento.
+
 
 ### Pontos de contacto entre elementos
 
@@ -204,9 +201,3 @@ agrorent/
 3. Copiar o `.env.example` para `.env` e pedir ao elemento A os valores do Auth0 (não fazer commit do `.env`!).
 4. Criar a base de dados `agrorent` (utf8mb4) → `php artisan migrate:fresh --seed` → `php artisan storage:link`.
 5. `php artisan serve` → http://localhost:8000
-
-## 11. Para a defesa
-
-Cada elemento tem de saber explicar, na sua área: as migrations e relações Eloquent, os controllers e as
-Form Requests, as rotas e os middlewares/policies, os endpoints da API e os testes. Convém também que
-todos percebam as **regras de negócio da secção 3**, porque atravessam o projeto inteiro.
