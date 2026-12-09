@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CatalogSeeder::class,
             MachineSeeder::class,
+            RentalSeeder::class,
         ]);
     }
 }
