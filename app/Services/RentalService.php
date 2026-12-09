@@ -7,7 +7,9 @@ use App\Enums\RentalStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Machine;
 use App\Models\Payment;
+use App\Models\Rental;
 use App\Models\User;
+use App\Support\Format;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +36,116 @@ class RentalService
     public function priceFor(Machine $machine, CarbonInterface $start, CarbonInterface $end): string
     {
         return number_format($this->days($start, $end) * (float) $machine->daily_price, 2, '.', '');
+    }
+
+    public function approve(Rental $rental): Rental
+    {
+        return DB::transaction(function () use ($rental) {
+            $machine = Machine::query()
+                ->whereKey($rental->machine_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $rental = Rental::query()->whereKey($rental->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($rental->status !== RentalStatus::Pendente) {
+                throw new BusinessRuleException('Só é possível aprovar alugueres pendentes.');
+            }
+
+            $conflict = $this->availability->conflictFor(
+                $machine,
+                $rental->start_date,
+                $rental->end_date,
+                $rental->id
+            );
+
+            if ($conflict) {
+                throw new BusinessRuleException($machine->display_name.': '.$conflict);
+            }
+
+            $rental->status = RentalStatus::Aprovado;
+            $rental->save();
+
+            return $rental;
+        });
+    }
+
+    public function reject(Rental $rental): Rental
+    {
+        return $this->changePendingStatus($rental, RentalStatus::Rejeitado, 'rejeitar');
+    }
+
+    public function cancel(Rental $rental): Rental
+    {
+        return $this->changePendingStatus($rental, RentalStatus::Cancelado, 'cancelar');
+    }
+
+    public function pickup(Rental $rental): Rental
+    {
+        return DB::transaction(function () use ($rental) {
+            $rental = Rental::query()->whereKey($rental->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($rental->status !== RentalStatus::Aprovado) {
+                throw new BusinessRuleException('Só é possível levantar alugueres aprovados.');
+            }
+
+            $payment = Payment::query()->whereKey($rental->payment_id)->lockForUpdate()->firstOrFail();
+
+            if ($payment->status !== PaymentStatus::Pago) {
+                throw new BusinessRuleException('O pagamento tem de estar pago antes do levantamento.');
+            }
+
+            $rental->status = RentalStatus::Ativo;
+            $rental->save();
+
+            return $rental;
+        });
+    }
+
+    public function registerReturn(Rental $rental, ?CarbonInterface $actualDateReturn = null): Rental
+    {
+        $returnDate = Carbon::parse($actualDateReturn ?? today())->startOfDay();
+
+        return DB::transaction(function () use ($rental, $returnDate) {
+            $rental = Rental::query()->whereKey($rental->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($rental->status !== RentalStatus::Ativo) {
+                throw new BusinessRuleException('Só é possível registar a devolução de alugueres ativos.');
+            }
+
+            $payment = Payment::query()->whereKey($rental->payment_id)->lockForUpdate()->firstOrFail();
+            $wasPaid = $payment->status === PaymentStatus::Pago;
+            $penalty = $this->penaltyFor($rental, $returnDate);
+
+            $rental->actual_date_return = $returnDate;
+            $rental->penalty_price = $penalty;
+            $rental->status = RentalStatus::Devolvido;
+            $rental->save();
+
+            if ((float) $penalty > 0) {
+                $reason = 'Penalização de '.Format::money($penalty).' por atraso na devolução do aluguer #'.$rental->id.'.';
+                $payment->description = trim(($payment->description ? $payment->description.' | ' : '').$reason);
+
+                if ($wasPaid) {
+                    $payment->status = PaymentStatus::Pendente;
+                }
+
+                $payment->save();
+            }
+
+            $this->payments->recalculate($payment);
+
+            return $rental;
+        });
+    }
+
+    public function penaltyFor(Rental $rental, CarbonInterface $actualDateReturn): string
+    {
+        $dueDate = Carbon::parse($rental->max_date_return)->startOfDay();
+        $returnDate = Carbon::parse($actualDateReturn)->startOfDay();
+        $lateDays = max(0, (int) $dueDate->diffInDays($returnDate, false));
+        $dailyPrice = (float) $rental->total_price / $this->days($rental->start_date, $rental->end_date);
+
+        return number_format($dailyPrice * $lateDays * 1.5, 2, '.', '');
     }
 
     /**
@@ -127,5 +239,24 @@ class RentalService
         }
 
         return null;
+    }
+
+    private function changePendingStatus(Rental $rental, RentalStatus $status, string $action): Rental
+    {
+        return DB::transaction(function () use ($rental, $status, $action) {
+            $rental = Rental::query()->whereKey($rental->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($rental->status !== RentalStatus::Pendente) {
+                throw new BusinessRuleException("Só é possível {$action} alugueres pendentes.");
+            }
+
+            $payment = Payment::query()->whereKey($rental->payment_id)->lockForUpdate()->firstOrFail();
+            $rental->status = $status;
+            $rental->save();
+
+            $this->payments->recalculate($payment);
+
+            return $rental;
+        });
     }
 }
