@@ -3,7 +3,7 @@
 @section('title', 'Máquinas')
 
 @section('content')
-    <h1 class="h3 mb-4">Máquinas para alugar</h1>
+    <x-page-header title="Máquinas para alugar" subtitle="Tratores, ceifeiras, pulverizadores e mais, em todas as ilhas" />
 
     <div class="row g-4">
         {{-- Filtros (GET: ficam no URL e a paginação mantém-nos) --}}
