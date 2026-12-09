@@ -1,0 +1,181 @@
+# CLAUDE.md — AgroRent
+
+Plataforma web de **aluguer de máquinas agrícolas** (Projeto de Programação Web 2026/2027, grupo de 3).
+**Entrega 2: 11/12/2026 · Defesa individual: 18/12/2026.**
+
+Fontes de verdade: `docs/requisitos.txt` (RF01–RF21, RNF01–RNF07) e `docs/ESTRUTURA_E_DIVISAO.md`.
+Se algo aqui contradisser esses ficheiros, parar e perguntar.
+
+---
+
+## 1. Regras de trabalho (obrigatórias)
+
+1. **Nunca fazer `git commit`, `git push`, nem mexer no GitHub** (issues, PRs, branches remotas).
+   A contribuição é avaliada por aluno. Quando um passo chegar a "commit": parar, listar os ficheiros
+   alterados e sugerir a mensagem (`feat: …`, `fix: …`). O aluno faz o commit.
+2. **Não pôr a pasta `superpowers` (planos/specs/handoff) no repositório.**
+3. **Código simples e explicável na defesa.** Estilo do projeto das aulas: métodos
+   `index/create/store/show/edit/update/destroy`, views com `@extends`/`@section`, comentários em português
+   a explicar cada passo, pequenos métodos de ajuda nos models.
+4. **Interface, mensagens flash, validação e comentários em português (pt-PT).**
+5. **TDD:** escrever primeiro os testes da tarefa, ver falhar, implementar, ver passar.
+   `php artisan test` tem de passar antes de dizer que uma tarefa está feita.
+6. **Não usar:** Livewire, Inertia, Filament, Nova, SPA, Policies. Só controllers + Blade.
+
+## 2. O utilizador é o Elemento C — Alugueres e Pagamentos
+
+Pacote "Rental System". Outros elementos: **A** = Utilizadores/Auth0/Dashboard/API base,
+**B** = Inventário (categorias, modelos, localizações, máquinas, manutenções, catálogo).
+Não alterar código das áreas A/B sem avisar; quando for preciso (ex.: `User::rentals()`,
+`Machine::rentals()`), fazer a alteração mínima e assinalá-la.
+
+| # | Branch | O quê |
+|---|---|---|
+| C1 | `feat/alugueres-modelos` | Enums `RentalStatus`, `PaymentStatus`; migrations `payments`, `rentals`; models `Payment`, `Rental`; `User::rentals()`, `Machine::rentals()`; testes de relações |
+| C2 | `feat/alugueres-seeders` | `PaymentFactory`, `RentalFactory` (`status()`, `between()`), `RentalSeeder` sem sobreposições, todos os estados, atrasos e penalizações; partes do `SeederTest` |
+| C3 | `feat/alugueres-regras` | `BusinessRuleException`, `AvailabilityService`, `Machine::scopeAvailableBetween`, preço, `submitCart`, `PaymentService::recalculate` |
+| C4 | `feat/alugueres-ciclo` | `approve`, `reject`, `cancel`, `pickup`, `registerReturn`, `penaltyFor`, `PaymentService::changeStatus` |
+| C5 | `feat/carrinho-cliente` | Carrinho (sessão), submissão, "Os meus alugueres", "Os meus pagamentos", verificação de dono |
+| C6 | `feat/admin-alugueres` | Admin: listar/filtrar, aprovar, rejeitar, levantamento, devolução, editar datas (pendente), apagar (rejeitado/cancelado), estado dos pagamentos |
+| C7 | `feat/api-alugueres` | API v1 `rentals` e `payments` + ações (depois de o A configurar a API) |
+
+As migrations do C têm de ter **data posterior** às de `users` (A) e `machines`/`maintenance_logs` (B).
+
+## 3. Stack e ambiente
+
+- **Laravel 12** (PHP 8.2 do XAMPP não corre o 13), **MySQL 8** (InnoDB, FKs, tudo por migrations).
+- **Auth0** (`auth0/login` v7) para web (sessão) e API (Bearer JWT). Sem coluna `password`; `users.auth0_id`.
+- Blade + **Bootstrap 5** via Vite; **Chart.js** no dashboard.
+- Testes: PHPUnit com SQLite `:memory:`; `phpunit.xml` tem `AUTH0_ENABLED=false` → guards `web` e `api`
+  usam `session` + Eloquent, por isso `actingAs($user)` / `actingAs($user, 'api')` funcionam. Os testes
+  nunca acedem à rede.
+- Windows: correr `composer` na PowerShell (no Git Bash bloqueia no `unzip`). O serviço `MySQL80` tem de
+  estar ligado para `php artisan serve` (sessões na BD).
+- Comandos: `php artisan test`, `php artisan test --filter=Nome`, `php artisan migrate:fresh --seed`,
+  `npm run build`, `php artisan serve`.
+
+## 4. Regras de negócio (não mudar sem falar com o grupo)
+
+- **Carrinho:** um pedido com várias máquinas (cada uma com as suas datas) cria **1 Payment + N Rentals**
+  numa única transação. Qualquer item inválido → exceção, nada fica gravado.
+- **Aprovação por máquina:** o admin aprova/rejeita cada Rental individualmente.
+- **Dias** = `end_date − start_date + 1` (inclusivo). `total_price = dias × daily_price`, **fixado no pedido**.
+- `max_date_return = end_date`. Início no passado ou fim < início → recusado.
+- **Penalização** = `daily_price × dias_de_atraso × 1,5`, com `dias_de_atraso = actual_date_return − max_date_return` (só se > 0).
+- **Total do pagamento** = Σ(`total_price + penalty_price`) dos Rentals **não** `rejeitado`/`cancelado`.
+  Recalcular sempre que um Rental muda de estado ou recebe penalização (`PaymentService::recalculate`).
+- **"Primeiro paga, depois leva a máquina":**
+  - pagamento só passa a `pago` quando nenhum Rental dele está `pendente`;
+  - levantamento (`aprovado → ativo`) exige pagamento `pago`;
+  - `falhado` não altera Rentals, só bloqueia o levantamento;
+  - penalização num pagamento `pago` → volta a `pendente` e acrescenta o motivo à `description`;
+  - todos os Rentals rejeitados/cancelados → pagamento `cancelado` (só automático, nunca manual).
+- **Conflito de datas:** intervalo `[s, e]` da máquina M é inválido se existir Rental de M em
+  `aprovado`/`ativo` com `start_date ≤ e AND end_date ≥ s`, ou manutenção sobreposta, ou M `indisponivel`.
+  Verificar **ao submeter E ao aprovar**. Rentals `pendente` não bloqueiam. Intervalos adjacentes não
+  conflituam. Uma só regra, num só sítio: `AvailabilityService::conflictFor` (+ `scopeAvailableBetween` em SQL).
+- **Concorrência:** `submitCart` e `approve` fazem `lockForUpdate()` nas linhas de `machines` envolvidas
+  antes de verificar conflitos, dentro de `DB::transaction`.
+- Toda a escrita que toca várias tabelas corre em `DB::transaction`.
+
+### Estados (usar exatamente estes valores)
+
+| Entidade | Valores |
+|---|---|
+| Máquina | `disponivel`, `manutencao`, `indisponivel` |
+| Aluguer | `pendente` → `aprovado` → `ativo` → `devolvido`; ou `rejeitado` / `cancelado` |
+| Pagamento | `pendente`, `pago`, `falhado`, `cancelado` |
+| Papel | `admin`, `cliente` |
+
+Enums PHP *string-backed* com `label(): string` (pt, ex. `Pendente`, `Em manutenção`) e
+`badge(): string` (cor Bootstrap), com cast nos models.
+
+Ciclo do aluguer: `pendente --aprovar--> aprovado --levantamento--> ativo --devolução--> devolvido`;
+`pendente --rejeitar (admin)--> rejeitado`; `pendente --cancelar (cliente)--> cancelado`.
+
+## 5. Modelo de dados
+
+```
+roles (id, name unique, description)
+users (id, role_id→roles, auth0_id unique null, name, email unique, address, phone, nif char(9) unique null)
+categories (id, type, description)
+equipment_models (id, category_id→categories, brand, model_name)
+locations (id, name)
+machines (id, equipment_model_id, location_id, license_plate unique, status, image_paths json, daily_price decimal(10,2))
+maintenance_logs (id, machine_id, start_date, end_date, reason, cost decimal(10,2))
+payments (id, issue_date, total_amount decimal(10,2), status, description)
+rentals (id, machine_id, user_id, payment_id, created_at, start_date, end_date, max_date_return,
+         actual_date_return null, total_price, penalty_price default 0, status)
+```
+
+- FKs `constrained()->restrictOnDelete()`, exceto `maintenance_logs.machine_id` (`cascadeOnDelete`).
+- `rentals`: índice `(machine_id, start_date, end_date)` e em `status`.
+- `Rental`: `machine()`, `user()`, `payment()`, `scopeBlocking()` (= `aprovado|ativo`), `isOwnedBy(User)`.
+- `Payment`: `rentals()`, `belongsToUser(User)`.
+
+## 6. Interfaces do Elemento C (assinaturas combinadas com o grupo)
+
+```php
+// app/Exceptions/BusinessRuleException.php — extends \RuntimeException, mensagem em pt para o utilizador
+AvailabilityService::conflictFor(Machine $m, CarbonInterface $start, CarbonInterface $end, ?int $ignoreRentalId = null): ?string
+//   "A máquina está indisponível." | "A máquina já está alugada entre d/m/Y e d/m/Y." | "A máquina está em manutenção entre d/m/Y e d/m/Y."
+Machine::scopeAvailableBetween(Builder $q, CarbonInterface $s, CarbonInterface $e)
+
+RentalService::days($s, $e): int
+RentalService::priceFor(Machine $m, $s, $e): string            // string com 2 casas decimais
+RentalService::submitCart(User $u, array $items): Payment      // items: [{machine_id, start_date, end_date}]
+                                                               // carrinho vazio → "O carrinho está vazio."
+RentalService::approve(Rental $r): void                        // só de pendente; volta a correr conflictFor (ignora o próprio)
+RentalService::reject(Rental $r): void                         // só de pendente; recalcula pagamento
+RentalService::cancel(Rental $r): void                         // só de pendente; dono verificado no controller
+RentalService::pickup(Rental $r): void                         // só de aprovado e pagamento pago
+                                                               //   senão "O pagamento tem de estar pago antes do levantamento."
+RentalService::registerReturn(Rental $r, CarbonInterface $on): void   // só de ativo; $on ≥ start_date
+RentalService::penaltyFor(Rental $r, CarbonInterface $on): string
+RentalService::updateDates(Rental $r, $s, $e): void            // admin, só pendente; revalida e recalcula
+
+PaymentService::recalculate(Payment $p): void
+PaymentService::changeStatus(Payment $p, PaymentStatus $to): void
+//   pago com Rentals pendentes → "Ainda há alugueres por decidir neste pagamento."; cancelado manual recusado
+```
+
+O `MaintenanceService` é do B mas usa `AvailabilityService`/`Rental::blocking()` do C.
+O A usa `Rental`/`Payment` no dashboard. O detalhe da máquina (B) faz POST para `cart.add` (C).
+
+## 7. Convenções de código
+
+- **Validação** sempre em Form Requests (`app/Http/Requests`, admin em `Requests/Admin`), mensagens em pt.
+- **Regras de negócio** só nos Services (`app/Services`), nunca em views nem espalhadas pelos controllers.
+  Controllers web e API chamam o **mesmo** Service e usam o **mesmo** Form Request.
+- Erros de regra de negócio: lançar `BusinessRuleException`; na web → `back()->with('error', $e->getMessage())`;
+  na API → 422 `{"message": ...}`.
+- **Autorização:** rotas admin no grupo `prefix('admin')->name('admin.')->middleware(['auth','profile.completed','role:admin'])`.
+  Dono verificado no controller: `abort_unless($rental->isOwnedBy(Auth::user()), 403);`
+  (`$payment->belongsToUser(...)` para pagamentos). Sem Policies.
+- **Rotas web em pt** (`/carrinho`, `/alugueres`, `/pagamentos`, `/admin/alugueres`…), nomes em inglês
+  (`cart.add`, `rentals.cancel`, `admin.rentals.approve`…). **API** em `/api/v1/<recurso-em-ingles>`.
+- Controllers admin em `app/Http/Controllers/Admin`, API em `app/Http/Controllers/Api/V1`, respostas da API
+  via API Resources (`app/Http/Resources`): ids, enum `value` + `label`, dinheiro como string com 2 casas,
+  relações com `whenLoaded`.
+- Dinheiro em `decimal(10,2)`, mostrado com `App\Support\Format::money()` → `1 234,50 €`.
+  Datas guardadas `Y-m-d`, mostradas `d/m/Y` com `Format::date()`.
+- Sem SQL cru com input do utilizador; escape Blade `{{ }}`; `@csrf` em todos os formulários.
+- Cada um escreve os testes da sua área: `tests/Unit/Services/...`, `tests/Feature/{Web,Admin,Api}/...`.
+  Nos testes de serviços, fixar o tempo com `$this->travelTo('2027-01-01')`.
+
+## 8. Casos críticos a testar (Review Focus)
+
+1. Dois clientes pedem a mesma máquina em datas sobrepostas; o admin aprova um → aprovar o outro falha
+   com mensagem pt clara.
+2. Manutenção registada depois do pedido e antes da aprovação → aprovação recusada.
+3. Carrinho com a mesma máquina duas vezes em datas sobrepostas → submissão toda recusada, nada gravado.
+4. Cliente abre/cancela aluguer ou pagamento de outro cliente mudando o id na URL ou na API → 403.
+5. Apagar registos com dependentes → mensagem de erro pt, nunca um 500.
+
+## 9. Seeders
+
+Os seeders **nunca chamam o Auth0** (`migrate:fresh --seed` tem de funcionar offline e repetir-se sem erros).
+`.env`: `ADMIN_EMAIL` (admin) e `DEMO_CLIENT_EMAIL` (cliente demo com alugueres `pendente`, `aprovado`,
+`ativo`, `devolvido`). Alugueres por máquina em janelas **sem sobreposição**, relativas a `today()`,
+todos os estados, ≥3 atrasados (`ativo` com `max_date_return < today`), ≥2 `devolvido` com penalização;
+totais dos pagamentos calculados com `PaymentService::recalculate`.
