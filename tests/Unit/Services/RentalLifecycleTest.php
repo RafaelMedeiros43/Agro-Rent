@@ -146,6 +146,74 @@ class RentalLifecycleTest extends TestCase
         $this->assertSame(RentalStatus::Aprovado, $rental->fresh()->status);
     }
 
+    public function test_return_date_cannot_be_before_the_rental_start(): void
+    {
+        $rental = $this->rental(RentalStatus::Ativo);
+
+        $this->assertBusinessRule(
+            fn () => $this->service->registerReturn($rental, Carbon::parse('2027-01-09')),
+            'anterior ao início'
+        );
+        $this->assertSame(RentalStatus::Ativo, $rental->fresh()->status);
+    }
+
+    public function test_update_dates_recalculates_rental_and_payment_prices(): void
+    {
+        $rental = $this->rental(RentalStatus::Pendente);
+
+        $this->service->updateDates($rental, Carbon::parse('2027-01-20'), Carbon::parse('2027-01-23'));
+
+        $rental->refresh();
+        $this->assertSame('20/01/2027', $rental->start_date->format('d/m/Y'));
+        $this->assertSame('23/01/2027', $rental->end_date->format('d/m/Y'));
+        $this->assertSame('23/01/2027', $rental->max_date_return->format('d/m/Y'));
+        $this->assertSame('400.00', $rental->total_price);
+        $this->assertSame('400.00', $rental->payment->fresh()->total_amount);
+    }
+
+    public function test_update_dates_rejects_conflicts_without_changing_the_rental(): void
+    {
+        $rental = $this->rental(RentalStatus::Pendente);
+        Rental::factory()->for($rental->machine)->status(RentalStatus::Aprovado)
+            ->between('2027-01-20', '2027-01-22')->create();
+
+        $this->assertBusinessRule(
+            fn () => $this->service->updateDates($rental, Carbon::parse('2027-01-20'), Carbon::parse('2027-01-22')),
+            'já está alugada'
+        );
+        $this->assertSame('10/01/2027', $rental->fresh()->start_date->format('d/m/Y'));
+    }
+
+    public function test_update_dates_only_allows_pending_rentals(): void
+    {
+        $rental = $this->rental(RentalStatus::Aprovado);
+
+        $this->assertBusinessRule(
+            fn () => $this->service->updateDates($rental, Carbon::parse('2027-01-20'), Carbon::parse('2027-01-22')),
+            'pendente'
+        );
+        $this->assertSame('10/01/2027', $rental->fresh()->start_date->format('d/m/Y'));
+    }
+
+    public function test_delete_only_removes_rejected_or_cancelled_rentals(): void
+    {
+        $pending = $this->rental(RentalStatus::Pendente);
+
+        $this->assertBusinessRule(fn () => $this->service->delete($pending), 'rejeitados ou cancelados');
+        $this->assertModelExists($pending);
+    }
+
+    public function test_delete_removes_a_cancelled_rental_and_its_empty_payment(): void
+    {
+        $rental = $this->rental(RentalStatus::Cancelado);
+        $payment = $rental->payment;
+
+        $this->service->delete($rental);
+
+        $this->assertModelMissing($rental);
+        $this->assertModelMissing($payment);
+    }
+
     private function rental(
         RentalStatus $status,
         PaymentStatus $paymentStatus = PaymentStatus::Pendente,

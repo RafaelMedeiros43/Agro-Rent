@@ -112,6 +112,10 @@ class RentalService
                 throw new BusinessRuleException('Só é possível registar a devolução de alugueres ativos.');
             }
 
+            if ($returnDate->lt(Carbon::parse($rental->start_date)->startOfDay())) {
+                throw new BusinessRuleException('A data de devolução não pode ser anterior ao início do aluguer.');
+            }
+
             $payment = Payment::query()->whereKey($rental->payment_id)->lockForUpdate()->firstOrFail();
             $wasPaid = $payment->status === PaymentStatus::Pago;
             $penalty = $this->penaltyFor($rental, $returnDate);
@@ -213,12 +217,72 @@ class RentalService
         });
     }
 
+    public function updateDates(Rental $rental, CarbonInterface $start, CarbonInterface $end): Rental
+    {
+        return DB::transaction(function () use ($rental, $start, $end) {
+            $machine = Machine::query()
+                ->whereKey($rental->machine_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $rental = Rental::query()->whereKey($rental->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($rental->status !== RentalStatus::Pendente) {
+                throw new BusinessRuleException('Só é possível editar as datas de um aluguer pendente.');
+            }
+
+            $start = Carbon::parse($start)->startOfDay();
+            $end = Carbon::parse($end)->startOfDay();
+            $error = $this->itemError($machine, $start, $end, [], $rental->id);
+            if ($error !== null) {
+                throw new BusinessRuleException($machine->display_name.': '.$error);
+            }
+
+            $payment = Payment::query()->whereKey($rental->payment_id)->lockForUpdate()->firstOrFail();
+            $rental->start_date = $start;
+            $rental->end_date = $end;
+            $rental->max_date_return = $end;
+            $rental->total_price = $this->priceFor($machine, $start, $end);
+            $rental->save();
+
+            $this->payments->recalculate($payment);
+
+            return $rental;
+        });
+    }
+
+    public function delete(Rental $rental): void
+    {
+        DB::transaction(function () use ($rental): void {
+            $rental = Rental::query()->whereKey($rental->getKey())->lockForUpdate()->firstOrFail();
+
+            if (! in_array($rental->status, [RentalStatus::Rejeitado, RentalStatus::Cancelado], true)) {
+                throw new BusinessRuleException('Só é possível apagar alugueres rejeitados ou cancelados.');
+            }
+
+            $payment = Payment::query()->whereKey($rental->payment_id)->lockForUpdate()->firstOrFail();
+            $rental->delete();
+
+            if (! $payment->rentals()->exists()) {
+                $payment->delete();
+
+                return;
+            }
+
+            $this->payments->recalculate($payment);
+        });
+    }
+
     /**
      * Mensagem de erro de um item do carrinho, ou null se estiver bem.
      * $previous = itens do mesmo carrinho já validados (a mesma máquina não pode repetir datas).
      */
-    private function itemError(Machine $machine, CarbonInterface $start, CarbonInterface $end, array $previous): ?string
-    {
+    private function itemError(
+        Machine $machine,
+        CarbonInterface $start,
+        CarbonInterface $end,
+        array $previous,
+        ?int $ignoreRentalId = null,
+    ): ?string {
         if ($end->lt($start)) {
             return 'A data de fim tem de ser igual ou posterior à data de início.';
         }
@@ -227,7 +291,7 @@ class RentalService
             return 'A data de início não pode ser anterior a hoje.';
         }
 
-        $conflict = $this->availability->conflictFor($machine, $start, $end);
+        $conflict = $this->availability->conflictFor($machine, $start, $end, $ignoreRentalId);
         if ($conflict) {
             return $conflict;
         }
