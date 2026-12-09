@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,8 @@ Route::get('/maquinas/{machine}', [CatalogController::class, 'show'])->name('cat
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'profile.completed', 'role:admin'])->group(function () {
     Route::resource('categorias', CategoryController::class)
         ->except('show')->names('categories')->parameters(['categorias' => 'category']);
+    Route::resource('localizacoes', LocationController::class)
+        ->except('show')->names('locations')->parameters(['localizacoes' => 'location']);
 });
 
 // --- Rafael Medeiros: carrinho, alugueres, pagamentos ---
