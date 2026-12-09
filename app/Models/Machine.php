@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\MachineStatus;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +58,26 @@ class Machine extends Model
     public function maintenanceLogs(): HasMany
     {
         return $this->hasMany(MaintenanceLog::class);
+    }
+
+    /**
+     * Filtros do catálogo (RF09), usados pelo catálogo web e pela API. Uso: Machine::filter($filtros)
+     * $filters vem validado pelo CatalogFilterRequest; os filtros vazios são ignorados.
+     * Com as duas datas, só ficam as máquinas livres nesse período (scopeAvailableBetween, do Elemento C).
+     */
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when($filters['category_id'] ?? null, fn (Builder $q, $id) => $q->whereHas('equipmentModel', fn (Builder $m) => $m->where('category_id', $id)))
+            ->when($filters['brand'] ?? null, fn (Builder $q, $brand) => $q->whereHas('equipmentModel', fn (Builder $m) => $m->where('brand', $brand)))
+            ->when($filters['equipment_model_id'] ?? null, fn (Builder $q, $id) => $q->where('equipment_model_id', $id))
+            ->when($filters['location_id'] ?? null, fn (Builder $q, $id) => $q->where('location_id', $id))
+            ->when($filters['min_price'] ?? null, fn (Builder $q, $min) => $q->where('daily_price', '>=', $min))
+            ->when($filters['max_price'] ?? null, fn (Builder $q, $max) => $q->where('daily_price', '<=', $max))
+            ->when(isset($filters['start_date'], $filters['end_date']), fn (Builder $q) => $q->availableBetween(
+                Carbon::parse($filters['start_date']),
+                Carbon::parse($filters['end_date'])
+            ));
     }
 
     // Nome para mostrar: "{marca} {modelo}", ex.: "John Deere 6120M". Uso: $machine->display_name
