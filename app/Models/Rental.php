@@ -57,6 +57,11 @@ class Rental extends Model
         return $this->belongsTo(Payment::class);
     }
 
+    public function isOwnedBy(User $user): bool
+    {
+        return (int) $this->user_id === (int) $user->getKey();
+    }
+
     public function scopeBlocking(Builder $query): Builder
     {
         return $query->whereIn('status', [RentalStatus::Aprovado, RentalStatus::Ativo]);

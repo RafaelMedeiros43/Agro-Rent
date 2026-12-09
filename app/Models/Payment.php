@@ -31,4 +31,9 @@ class Payment extends Model
     {
         return $this->hasMany(Rental::class);
     }
+
+    public function belongsToUser(User $user): bool
+    {
+        return $this->rentals()->where('user_id', $user->getKey())->exists();
+    }
 }
