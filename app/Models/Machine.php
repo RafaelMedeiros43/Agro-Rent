@@ -68,6 +68,11 @@ class Machine extends Model
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         return $query
+            // "maquinas" ou "acessorios": pela marca is_accessory da categoria
+            ->when($filters['group'] ?? null, fn (Builder $q, $group) => $q->whereHas(
+                'equipmentModel.category',
+                fn (Builder $c) => $c->where('is_accessory', $group === 'acessorios')
+            ))
             ->when($filters['category_id'] ?? null, fn (Builder $q, $id) => $q->whereHas('equipmentModel', fn (Builder $m) => $m->where('category_id', $id)))
             ->when($filters['brand'] ?? null, fn (Builder $q, $brand) => $q->whereHas('equipmentModel', fn (Builder $m) => $m->where('brand', $brand)))
             ->when($filters['equipment_model_id'] ?? null, fn (Builder $q, $id) => $q->where('equipment_model_id', $id))

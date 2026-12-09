@@ -35,7 +35,11 @@ class CatalogController extends Controller
         return view('catalog.index', [
             'machines' => $machines,
             'filters' => $filters,
-            'categories' => Category::orderBy('type')->get(),
+            // Em "Máquinas" ou "Acessórios", o filtro de categoria só mostra as categorias desse grupo
+            'categories' => Category::query()
+                ->when($filters['group'] ?? null, fn ($q, $group) => $q->where('is_accessory', $group === 'acessorios'))
+                ->orderBy('type')
+                ->get(),
             'brands' => $equipmentModels->pluck('brand')->unique()->values(),
             'equipmentModels' => $equipmentModels,
             'locations' => Location::orderBy('name')->get(),

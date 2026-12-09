@@ -1,15 +1,36 @@
 @extends('layouts.app')
 
-@section('title', 'Máquinas')
+@php
+    // "maquinas", "acessorios" ou null (tudo): muda o título e os separadores
+    $group = $filters['group'] ?? null;
+    $headings = [
+        'maquinas' => ['Máquinas', 'Tratores, ceifeiras-debulhadoras e motocultivadores'],
+        'acessorios' => ['Acessórios e alfaias', 'Reboques, pulverizadores, enfardadeiras e outros equipamentos para o trator'],
+        null => ['Catálogo', 'Máquinas e acessórios para alugar, em todas as ilhas'],
+    ];
+    [$heading, $subheading] = $headings[$group];
+@endphp
+
+@section('title', $heading)
 
 @section('content')
-    <x-page-header title="Máquinas para alugar" subtitle="Tratores, ceifeiras, pulverizadores e mais, em todas as ilhas" />
+    <x-page-header :title="$heading" :subtitle="$subheading" />
+
+    {{-- Separadores: Tudo / Máquinas / Acessórios --}}
+    <ul class="nav nav-pills catalog-tabs mb-4">
+        <li class="nav-item"><a class="nav-link @if (! $group) active @endif" href="{{ route('catalog.index') }}">Tudo</a></li>
+        <li class="nav-item"><a class="nav-link @if ($group === 'maquinas') active @endif" href="{{ route('catalog.index', ['group' => 'maquinas']) }}">🚜 Máquinas</a></li>
+        <li class="nav-item"><a class="nav-link @if ($group === 'acessorios') active @endif" href="{{ route('catalog.index', ['group' => 'acessorios']) }}">🔧 Acessórios</a></li>
+    </ul>
 
     <div class="row g-4">
         {{-- Filtros (GET: ficam no URL e a paginação mantém-nos) --}}
         <aside class="col-lg-3">
             <form method="GET" action="{{ route('catalog.index') }}" class="card card-body shadow-sm">
                 <h2 class="h6 mb-3">Filtrar</h2>
+                @if ($group)
+                    <input type="hidden" name="group" value="{{ $group }}">
+                @endif
 
                 <div class="mb-3">
                     <label for="category_id" class="form-label small">Categoria</label>
@@ -82,7 +103,7 @@
 
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-success btn-sm flex-grow-1">Pesquisar</button>
-                    <a href="{{ route('catalog.index') }}" class="btn btn-outline-secondary btn-sm">Limpar</a>
+                    <a href="{{ route('catalog.index', array_filter(['group' => $group])) }}" class="btn btn-outline-secondary btn-sm">Limpar</a>
                 </div>
             </form>
         </aside>
