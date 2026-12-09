@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\V1\EquipmentModelController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MachineController;
 use App\Http\Controllers\Api\V1\MaintenanceLogController;
+use App\Http\Controllers\Api\V1\PaymentController;
+use App\Http\Controllers\Api\V1\RentalController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -33,4 +35,17 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:api')->group(function () 
     });
 
     // --- Rafael Medeiros: rentals, payments ---
+    Route::apiResource('rentals', RentalController::class)->only(['index', 'store', 'show']);
+    Route::post('rentals/{rental}/cancel', [RentalController::class, 'cancel'])->name('rentals.cancel');
+
+    Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::get('payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::post('rentals/{rental}/approve', [RentalController::class, 'approve'])->name('rentals.approve');
+        Route::post('rentals/{rental}/reject', [RentalController::class, 'reject'])->name('rentals.reject');
+        Route::post('rentals/{rental}/pickup', [RentalController::class, 'pickup'])->name('rentals.pickup');
+        Route::post('rentals/{rental}/return', [RentalController::class, 'registerReturn'])->name('rentals.return');
+        Route::patch('payments/{payment}/status', [PaymentController::class, 'updateStatus'])->name('payments.status');
+    });
 });
