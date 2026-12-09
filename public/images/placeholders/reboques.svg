@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Reboques">
+  <rect width="800" height="600" fill="#c62828"/>
+  <circle cx="400" cy="250" r="90" fill="#ffffff" fill-opacity="0.2"/>
+  <text x="400" y="420" font-family="Arial, sans-serif" font-size="48" fill="#ffffff" text-anchor="middle">Reboques</text>
+  <text x="400" y="470" font-family="Arial, sans-serif" font-size="24" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">AgroRent</text>
+</svg>
