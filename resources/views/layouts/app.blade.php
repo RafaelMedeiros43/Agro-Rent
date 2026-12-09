@@ -17,7 +17,9 @@
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav me-auto">
-                    {{-- Elemento B: link "Máquinas" (catálogo) --}}
+                    <li class="nav-item">
+                        <a class="nav-link @if (request()->routeIs('catalog.*')) active @endif" href="{{ route('catalog.index') }}">Máquinas</a>
+                    </li>
                     {{-- Elemento C: links "Carrinho", "Os meus alugueres", "Pagamentos" --}}
                 </ul>
                 <ul class="navbar-nav">

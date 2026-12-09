@@ -10,8 +10,7 @@
                 Tratores, ceifeiras-debulhadoras, pulverizadores e muito mais. Consulte a disponibilidade,
                 escolha as datas e faça o seu pedido de aluguer online.
             </p>
-            {{-- Elemento B: trocar '#' por route('catalog.index') quando o catálogo existir --}}
-            <a class="btn btn-success btn-lg" href="#">Ver catálogo</a>
+            <a class="btn btn-success btn-lg" href="{{ route('catalog.index') }}">Ver catálogo</a>
         </div>
     </div>
 
