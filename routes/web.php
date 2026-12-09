@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\EquipmentModelController;
 use App\Http\Controllers\Admin\LocationController;
+use App\Http\Controllers\Admin\MachineController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'profile.completed',
         ->except('show')->names('locations')->parameters(['localizacoes' => 'location']);
     Route::resource('modelos', EquipmentModelController::class)
         ->except('show')->names('equipment-models')->parameters(['modelos' => 'equipment_model']);
+
+    // Máquinas (RF07) e mudança manual de estado (RF18)
+    Route::resource('maquinas', MachineController::class)
+        ->names('machines')->parameters(['maquinas' => 'machine']);
+    Route::patch('maquinas/{machine}/estado', [MachineController::class, 'status'])->name('machines.status');
 });
 
 // --- Rafael Medeiros: carrinho, alugueres, pagamentos ---
