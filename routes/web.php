@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\EquipmentModelController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
@@ -25,6 +26,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'profile.completed',
         ->except('show')->names('categories')->parameters(['categorias' => 'category']);
     Route::resource('localizacoes', LocationController::class)
         ->except('show')->names('locations')->parameters(['localizacoes' => 'location']);
+    Route::resource('modelos', EquipmentModelController::class)
+        ->except('show')->names('equipment-models')->parameters(['modelos' => 'equipment_model']);
 });
 
 // --- Rafael Medeiros: carrinho, alugueres, pagamentos ---
