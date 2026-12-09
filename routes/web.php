@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
@@ -15,5 +16,12 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // Catálogo público (RF08, RF09): não precisa de login
 Route::get('/maquinas', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/maquinas/{machine}', [CatalogController::class, 'show'])->name('catalog.show');
+
+// Administração do catálogo (RF06): só o admin (middlewares do Elemento A)
+// URLs em pt (/admin/categorias), nomes em inglês (admin.categories.index)
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'profile.completed', 'role:admin'])->group(function () {
+    Route::resource('categorias', CategoryController::class)
+        ->except('show')->names('categories')->parameters(['categorias' => 'category']);
+});
 
 // --- Rafael Medeiros: carrinho, alugueres, pagamentos ---
