@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\MachineStatus;
+use App\Services\AvailabilityService;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -58,6 +60,16 @@ class Machine extends Model
     public function maintenanceLogs(): HasMany
     {
         return $this->hasMany(MaintenanceLog::class);
+    }
+
+    public function rentals(): HasMany
+    {
+        return $this->hasMany(Rental::class);
+    }
+
+    public function scopeAvailableBetween(Builder $query, CarbonInterface $start, CarbonInterface $end): Builder
+    {
+        return app(AvailabilityService::class)->availableBetween($query, $start, $end);
     }
 
     /**
