@@ -5,8 +5,11 @@ use App\Http\Controllers\Admin\EquipmentModelController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\MachineController;
 use App\Http\Controllers\Admin\MaintenanceLogController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MyPaymentsController;
+use App\Http\Controllers\MyRentalsController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -43,3 +46,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'profile.completed',
 });
 
 // --- Rafael Medeiros: carrinho, alugueres, pagamentos ---
+Route::middleware(['auth', 'profile.completed', 'role:cliente'])->group(function () {
+    Route::get('/carrinho', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/carrinho', [CartController::class, 'add'])->name('cart.add');
+    Route::delete('/carrinho/{index}', [CartController::class, 'remove'])->whereNumber('index')->name('cart.remove');
+    Route::post('/carrinho/submeter', [CartController::class, 'submit'])->name('cart.submit');
+
+    Route::get('/alugueres', [MyRentalsController::class, 'index'])->name('rentals.index');
+    Route::get('/alugueres/{rental}', [MyRentalsController::class, 'show'])->name('rentals.show');
+    Route::patch('/alugueres/{rental}/cancelar', [MyRentalsController::class, 'cancel'])->name('rentals.cancel');
+
+    Route::get('/pagamentos', [MyPaymentsController::class, 'index'])->name('payments.index');
+    Route::get('/pagamentos/{payment}', [MyPaymentsController::class, 'show'])->name('payments.show');
+});

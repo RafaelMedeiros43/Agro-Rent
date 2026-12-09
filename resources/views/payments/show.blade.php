@@ -1,7 +1,7 @@
 {{--
     Detalhe de um pagamento do cliente (RF15, RF16). Elemento C.
     Variáveis: $payment (com rentals.machine carregado)
-    O controller verifica o dono: abort_unless($payment->belongsToUser($user) || $user->isAdmin(), 403)
+    O controller verifica o dono com belongsToUser($user).
 --}}
 @extends('layouts.app')
 

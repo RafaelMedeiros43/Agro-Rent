@@ -1,7 +1,7 @@
 {{--
     Detalhe de um aluguer do cliente (RF13, RF15). Elemento C.
     Variáveis: $rental (com machine.equipmentModel.category, machine.location e payment carregados)
-    O controller verifica o dono: abort_unless($rental->isOwnedBy($user) || $user->isAdmin(), 403)
+    O controller verifica o dono com isOwnedBy($user).
 --}}
 @extends('layouts.app')
 
