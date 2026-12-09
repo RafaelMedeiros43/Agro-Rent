@@ -4,6 +4,7 @@ namespace Tests\Unit\Services;
 
 use App\Enums\PaymentStatus;
 use App\Enums\RentalStatus;
+use App\Exceptions\BusinessRuleException;
 use App\Models\Machine;
 use App\Models\Payment;
 use App\Models\Rental;
@@ -58,5 +59,69 @@ class PaymentServiceTest extends TestCase
 
         $this->assertSame('0.00', $payment->fresh()->total_amount);
         $this->assertSame(PaymentStatus::Cancelado, $payment->fresh()->status);
+    }
+
+    public function test_recalculate_moves_paid_payment_back_to_pending_if_a_rental_is_pending(): void
+    {
+        $payment = $this->paymentWith(RentalStatus::Pendente, RentalStatus::Aprovado);
+        $payment->update(['status' => PaymentStatus::Pago]);
+
+        app(PaymentService::class)->recalculate($payment);
+
+        $this->assertSame(PaymentStatus::Pendente, $payment->fresh()->status);
+    }
+
+    public function test_payment_cannot_be_marked_paid_while_rentals_are_pending(): void
+    {
+        $payment = $this->paymentWith(RentalStatus::Pendente, RentalStatus::Aprovado);
+
+        $this->assertBusinessRule(
+            fn () => app(PaymentService::class)->changeStatus($payment, PaymentStatus::Pago),
+            'alugueres pendentes'
+        );
+        $this->assertSame(PaymentStatus::Pendente, $payment->fresh()->status);
+    }
+
+    public function test_payment_can_be_marked_paid_when_no_rentals_are_pending(): void
+    {
+        $payment = $this->paymentWith(RentalStatus::Aprovado, RentalStatus::Ativo);
+
+        app(PaymentService::class)->changeStatus($payment, PaymentStatus::Pago);
+
+        $this->assertSame(PaymentStatus::Pago, $payment->fresh()->status);
+    }
+
+    public function test_cancelled_status_can_only_be_set_automatically(): void
+    {
+        $payment = $this->paymentWith(RentalStatus::Pendente, RentalStatus::Aprovado);
+
+        $this->assertBusinessRule(
+            fn () => app(PaymentService::class)->changeStatus($payment, PaymentStatus::Cancelado),
+            'automaticamente'
+        );
+        $this->assertSame(PaymentStatus::Pendente, $payment->fresh()->status);
+    }
+
+    public function test_failed_payment_does_not_change_rental_statuses(): void
+    {
+        $payment = $this->paymentWith(RentalStatus::Pendente, RentalStatus::Aprovado);
+
+        app(PaymentService::class)->changeStatus($payment, PaymentStatus::Falhado);
+
+        $this->assertSame(PaymentStatus::Falhado, $payment->fresh()->status);
+        $this->assertEqualsCanonicalizing(
+            [RentalStatus::Pendente, RentalStatus::Aprovado],
+            $payment->rentals()->pluck('status')->all()
+        );
+    }
+
+    private function assertBusinessRule(callable $action, string $message): void
+    {
+        try {
+            $action();
+            $this->fail('Devia ter lançado BusinessRuleException.');
+        } catch (BusinessRuleException $exception) {
+            $this->assertStringContainsString($message, $exception->getMessage());
+        }
     }
 }

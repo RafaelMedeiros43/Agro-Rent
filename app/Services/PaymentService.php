@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Enums\PaymentStatus;
 use App\Enums\RentalStatus;
+use App\Exceptions\BusinessRuleException;
 use App\Models\Payment;
 use App\Models\Rental;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Regras dos pagamentos: total e mudanças de estado.
@@ -30,8 +32,36 @@ class PaymentService
 
         if ($rentals->isNotEmpty() && $valid->isEmpty()) {
             $payment->status = PaymentStatus::Cancelado;
+        } elseif ($payment->status === PaymentStatus::Pago && $rentals->contains(
+            fn (Rental $r) => $r->status === RentalStatus::Pendente
+        )) {
+            $payment->status = PaymentStatus::Pendente;
         }
 
         $payment->save();
+    }
+
+    public function changeStatus(Payment $payment, PaymentStatus $status): Payment
+    {
+        return DB::transaction(function () use ($payment, $status) {
+            $payment = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($payment->status === PaymentStatus::Cancelado) {
+                throw new BusinessRuleException('Não é possível alterar um pagamento cancelado.');
+            }
+
+            if ($status === PaymentStatus::Cancelado) {
+                throw new BusinessRuleException('O estado cancelado só pode ser definido automaticamente.');
+            }
+
+            if ($status === PaymentStatus::Pago && $payment->rentals()->where('status', RentalStatus::Pendente)->exists()) {
+                throw new BusinessRuleException('O pagamento só pode ser marcado como pago quando não houver alugueres pendentes.');
+            }
+
+            $payment->status = $status;
+            $payment->save();
+
+            return $payment;
+        });
     }
 }

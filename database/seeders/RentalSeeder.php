@@ -8,6 +8,7 @@ use App\Models\Machine;
 use App\Models\Payment;
 use App\Models\Rental;
 use App\Models\User;
+use App\Services\PaymentService;
 use App\Support\Format;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
@@ -30,7 +31,7 @@ class RentalSeeder extends Seeder
 {
     private Carbon $today;
 
-    public function run(): void
+    public function run(PaymentService $payments): void
     {
         $this->today = today();
 
@@ -52,7 +53,7 @@ class RentalSeeder extends Seeder
         }
 
         // 3: agrupar por tipo e criar os pagamentos
-        $this->createPayments($drafts, $clients, $demo);
+        $this->createPayments($drafts, $clients, $demo, $payments);
     }
 
     /**
@@ -159,7 +160,7 @@ class RentalSeeder extends Seeder
     /**
      * Agrupa os alugueres em pagamentos de 1 a 3, por tipo, para os estados ficarem coerentes.
      */
-    private function createPayments(Collection $drafts, Collection $clients, ?User $demo): void
+    private function createPayments(Collection $drafts, Collection $clients, ?User $demo, PaymentService $payments): void
     {
         $groups = [
             'pendente' => [RentalStatus::Pendente],
@@ -188,13 +189,13 @@ class RentalSeeder extends Seeder
                     'anulado' => PaymentStatus::Cancelado,
                 };
 
-                $this->createPayment($chunk, $client, $paymentStatus);
+                $this->createPayment($chunk, $client, $paymentStatus, $payments);
                 $chunkIndex++;
             }
         }
     }
 
-    private function createPayment(Collection $chunk, User $client, PaymentStatus $status): void
+    private function createPayment(Collection $chunk, User $client, PaymentStatus $status, PaymentService $payments): void
     {
         $issueDate = $chunk->min('start_date')->copy()->subDays(rand(1, 5))->min($this->today);
 
@@ -223,17 +224,14 @@ class RentalSeeder extends Seeder
 
             // Penalização num pagamento já pago → volta a pendente, com a explicação na descrição
             if ($d['penalty_price'] > 0) {
-                $payment->status = PaymentStatus::Pendente;
+                if ($payment->status === PaymentStatus::Pago) {
+                    $payment->status = PaymentStatus::Pendente;
+                }
                 $payment->description .= ' | Penalização de '.Format::money($d['penalty_price'])
                     .' por atraso na máquina '.$d['machine']->license_plate.'.';
             }
         }
 
-        // Total = Σ(total_price + penalty_price) dos alugueres não rejeitados/cancelados
-        // (mesma fórmula do PaymentService::recalculate, que substitui este cálculo no C4)
-        $payment->total_amount = $chunk
-            ->reject(fn ($d) => in_array($d['status'], [RentalStatus::Rejeitado, RentalStatus::Cancelado]))
-            ->sum(fn ($d) => $d['total_price'] + $d['penalty_price']);
-        $payment->save();
+        $payments->recalculate($payment);
     }
 }
