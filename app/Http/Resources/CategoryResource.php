@@ -18,6 +18,7 @@ class CategoryResource extends JsonResource
             'id' => $this->id,
             'type' => $this->type,
             'description' => $this->description,
+            'is_accessory' => $this->is_accessory,
             // Só aparece quando o controller fez withCount('equipmentModels')
             'equipment_models_count' => $this->whenCounted('equipmentModels'),
         ];
