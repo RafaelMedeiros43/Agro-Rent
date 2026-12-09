@@ -1,11 +1,250 @@
-// Bootstrap 5 (RNF04 — interface responsiva e consistente)
-$primary: #2e7d32;   // verde "agrícola"
-$success: #2e7d32;
+// =====================================================================
+// AgroRent — tema visual (RNF04: interface responsiva e consistente)
+// Bootstrap 5 com as cores do campo: verde-floresta, verde-folha e
+// amarelo-trigo, sobre um fundo creme.
+// =====================================================================
+
+// ---------- 1. Paleta ----------
+$agro-forest: #1f4d2b;   // verde-escuro (navbar, rodapé, títulos)
+$agro-green:  #2f7d32;   // verde principal (botões, links)
+$agro-leaf:   #4caf50;   // verde-folha (destaques)
+$agro-sprout: #e8f3e4;   // verde muito claro (fundos de secções)
+$agro-wheat:  #f2b705;   // amarelo-trigo (acentos, preços)
+$agro-straw:  #fff4cc;   // amarelo muito claro
+$agro-soil:   #6b4f2a;   // castanho-terra (texto secundário quente)
+$agro-cream:  #f7f5ee;   // fundo da página
+
+// ---------- 2. Variáveis do Bootstrap (antes do @import) ----------
+$primary:   $agro-green;
+$success:   $agro-leaf;
+$warning:   $agro-wheat;
+$info:      #3a8fb7;
+$danger:    #c0392b;
+$secondary: #6c757d;
+$dark:      $agro-forest;
+$light:     $agro-cream;
+
+$body-bg: $agro-cream;
+$body-color: #22301f;
+$link-color: $agro-green;
+$headings-color: $agro-forest;
+$headings-font-weight: 700;
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+$border-radius: .6rem;
+$border-radius-lg: .9rem;
+$border-radius-sm: .4rem;
+$card-border-color: rgba($agro-forest, .08);
+$card-cap-bg: $agro-sprout;
+$table-head-bg: $agro-sprout;
+$btn-font-weight: 600;
+$navbar-dark-color: rgba(#fff, .85);
+$navbar-dark-hover-color: $agro-wheat;
+$navbar-dark-active-color: $agro-wheat;
+$pagination-active-bg: $agro-green;
+$pagination-active-border-color: $agro-green;
+$form-check-input-checked-bg-color: $agro-green;
+$focus-ring-color: rgba($agro-leaf, .35);
 
 @import 'bootstrap/scss/bootstrap';
 
-// Estilos próprios da AgroRent
-.machine-card img {
-    object-fit: cover;
-    height: 180px;
+// ---------- 3. Logótipo ----------
+.agro-logo__text {
+    font-weight: 800;
+    font-size: 1.35rem;
+    letter-spacing: -.02em;
+    color: #fff;
+}
+.agro-logo__accent { color: $agro-wheat; }
+.agro-logo--dark .agro-logo__text { color: $agro-forest; }
+.agro-logo--dark .agro-logo__accent { color: $agro-green; }
+
+// ---------- 4. Navbar e rodapé ----------
+.agro-navbar {
+    background: linear-gradient(90deg, $agro-forest, darken($agro-green, 4%));
+    border-bottom: 4px solid $agro-wheat;
+
+    .nav-link { font-weight: 500; }
+    .nav-link.active { border-bottom: 2px solid $agro-wheat; }
+    .dropdown-menu { border: 0; box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .15); }
+    .dropdown-header { color: $agro-green; font-weight: 700; text-transform: uppercase; font-size: .75rem; }
+}
+
+.cart-count {
+    background: $agro-wheat;
+    color: $agro-forest;
+    font-weight: 700;
+}
+
+.agro-footer {
+    background: $agro-forest;
+    color: rgba(#fff, .75);
+    border-top: 4px solid $agro-wheat;
+
+    a { color: rgba(#fff, .9); text-decoration: none; }
+    a:hover { color: $agro-wheat; }
+}
+
+// ---------- 5. Cabeçalho de página e secções ----------
+.page-header {
+    border-bottom: 2px solid rgba($agro-forest, .08);
+    padding-bottom: .75rem;
+    margin-bottom: 1.5rem;
+
+    h1 { margin-bottom: .15rem; }
+    .page-header__subtitle { color: $agro-soil; }
+}
+
+.section-sprout { background: $agro-sprout; }
+
+// ---------- 6. Página inicial (hero) ----------
+.agro-hero {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background:
+        radial-gradient(circle at 85% 20%, rgba($agro-wheat, .35), transparent 40%),
+        linear-gradient(135deg, $agro-forest 0%, $agro-green 60%, $agro-leaf 100%);
+    border-radius: $border-radius-lg;
+
+    h1 { color: #fff; }
+    .lead { color: rgba(#fff, .9); }
+
+    // "Campos lavrados" desenhados com riscas no fundo
+    &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 35%;
+        background: repeating-linear-gradient(-12deg, rgba(#fff, .06) 0 14px, transparent 14px 28px);
+        pointer-events: none;
+    }
+}
+
+.hero-search {
+    background: rgba(#fff, .97);
+    border-radius: $border-radius-lg;
+    color: $body-color;
+}
+
+.feature-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: $agro-straw;
+    color: $agro-forest;
+    font-size: 1.4rem;
+}
+
+.step-number {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: $agro-wheat;
+    color: $agro-forest;
+    font-weight: 800;
+}
+
+.category-tile {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    border-radius: $border-radius-lg;
+    overflow: hidden;
+    transition: transform .15s ease, box-shadow .15s ease;
+
+    img { width: 100%; height: 120px; object-fit: cover; }
+    &:hover { transform: translateY(-3px); box-shadow: 0 .75rem 1.5rem rgba($agro-forest, .15); }
+}
+
+// ---------- 7. Cartões de máquinas ----------
+.machine-card {
+    transition: transform .15s ease, box-shadow .15s ease;
+    border: 1px solid rgba($agro-forest, .08);
+
+    &:hover { transform: translateY(-3px); box-shadow: 0 .75rem 1.5rem rgba($agro-forest, .12) !important; }
+
+    .machine-card__img { position: relative; }
+    .machine-card__img img { object-fit: cover; height: 180px; width: 100%; }
+    .machine-card__img .badge { position: absolute; top: .6rem; right: .6rem; }
+}
+
+.price-tag {
+    color: $agro-forest;
+    font-weight: 800;
+
+    small { color: $agro-soil; font-weight: 400; }
+}
+
+// ---------- 8. Dashboard ----------
+.stat-card {
+    border: 0;
+    border-left: 5px solid $agro-green;
+
+    .stat-card__value { font-size: 1.9rem; font-weight: 800; color: $agro-forest; line-height: 1.1; }
+    .stat-card__label { color: $agro-soil; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+
+    &.stat-card--wheat { border-left-color: $agro-wheat; }
+    &.stat-card--danger { border-left-color: $danger; }
+    &.stat-card--info { border-left-color: $info; }
+}
+
+// ---------- 9. Tabelas, cartões e formulários ----------
+.table > thead th {
+    color: $agro-forest;
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.card { box-shadow: 0 .125rem .5rem rgba($agro-forest, .06); }
+.card-header { font-weight: 700; color: $agro-forest; }
+
+.btn-warning { color: $agro-forest; }
+
+// Estado vazio (listas sem resultados)
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: $agro-soil;
+
+    .empty-state__icon { font-size: 2.5rem; }
+}
+
+// Linha do tempo do aluguer (pendente → aprovado → ativo → devolvido)
+.rental-steps {
+    display: flex;
+    gap: .5rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex-wrap: wrap;
+
+    li {
+        flex: 1 1 0;
+        min-width: 6rem;
+        text-align: center;
+        padding: .5rem;
+        border-radius: $border-radius;
+        background: rgba($agro-forest, .06);
+        color: $secondary;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+    li.is-done { background: $agro-sprout; color: $agro-green; }
+    li.is-current { background: $agro-wheat; color: $agro-forest; }
+}
+
+// Páginas de erro
+.error-code {
+    font-size: 5rem;
+    font-weight: 900;
+    color: $agro-green;
+    line-height: 1;
 }

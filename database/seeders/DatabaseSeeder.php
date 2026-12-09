@@ -23,6 +23,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Ordem (docs/CONTRATOS.md): utilizadores (A) → inventário (B) → alugueres e pagamentos (C)
-        $this->call(RentalSeeder::class);
+        $this->call([
+            CatalogSeeder::class,
+            MachineSeeder::class,
+            RentalSeeder::class,
+        ]);
     }
 }

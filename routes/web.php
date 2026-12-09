@@ -1,5 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\EquipmentModelController;
+use App\Http\Controllers\Admin\LocationController;
+use App\Http\Controllers\Admin\MachineController;
+use App\Http\Controllers\Admin\MaintenanceLogController;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,5 +16,30 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // --- Tomas Couto: autenticação, perfil, utilizadores, dashboard ---
 
 // --- Miguel Matos catálogo, máquinas, categorias, modelos, localizações, manutenções ---
+
+// Catálogo público (RF08, RF09): não precisa de login
+Route::get('/maquinas', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('/maquinas/{machine}', [CatalogController::class, 'show'])->name('catalog.show');
+
+// Administração do catálogo (RF06): só o admin (middlewares do Elemento A)
+// URLs em pt (/admin/categorias), nomes em inglês (admin.categories.index)
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'profile.completed', 'role:admin'])->group(function () {
+    Route::resource('categorias', CategoryController::class)
+        ->except('show')->names('categories')->parameters(['categorias' => 'category']);
+    Route::resource('localizacoes', LocationController::class)
+        ->except('show')->names('locations')->parameters(['localizacoes' => 'location']);
+    Route::resource('modelos', EquipmentModelController::class)
+        ->except('show')->names('equipment-models')->parameters(['modelos' => 'equipment_model']);
+
+    // Máquinas (RF07) e mudança manual de estado (RF18)
+    Route::resource('maquinas', MachineController::class)
+        ->names('machines')->parameters(['maquinas' => 'machine']);
+    Route::patch('maquinas/{machine}/estado', [MachineController::class, 'status'])->name('machines.status');
+
+    // Manutenções de uma máquina (RF19): /admin/maquinas/{machine}/manutencoes/...
+    Route::resource('maquinas.manutencoes', MaintenanceLogController::class)
+        ->except(['index', 'show'])->names('machines.maintenance')
+        ->parameters(['maquinas' => 'machine', 'manutencoes' => 'maintenance']);
+});
 
 // --- Rafael Medeiros: carrinho, alugueres, pagamentos ---

@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\RentalStatus;
 use App\Models\Machine;
 use App\Models\Payment;
+use App\Models\Rental;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /**
  * Uso: Rental::factory()->for($machine)->status(RentalStatus::Aprovado)->between('2027-01-10', '2027-01-12')->create()
  *
- * @extends Factory<\App\Models\Rental>
+ * @extends Factory<Rental>
  */
 class RentalFactory extends Factory
 {
