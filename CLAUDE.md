@@ -22,24 +22,25 @@ Se algo aqui contradisser esses ficheiros, parar e perguntar.
    `php artisan test` tem de passar antes de dizer que uma tarefa está feita.
 6. **Não usar:** Livewire, Inertia, Filament, Nova, SPA, Policies. Só controllers + Blade.
 
-## 2. O utilizador é o Elemento C — Alugueres e Pagamentos
+## 2. O utilizador é o Elemento B — Inventário
 
-Pacote "Rental System". Outros elementos: **A** = Utilizadores/Auth0/Dashboard/API base,
-**B** = Inventário (categorias, modelos, localizações, máquinas, manutenções, catálogo).
-Não alterar código das áreas A/B sem avisar; quando for preciso (ex.: `User::rentals()`,
-`Machine::rentals()`), fazer a alteração mínima e assinalá-la.
+Pacote "Inventory". Outros elementos: **A** = Utilizadores/Auth0/Dashboard/API base,
+**C** = Alugueres e Pagamentos (já tem C1–C3 em branches `feat/alugueres-*`).
+Não alterar código das áreas A/C sem avisar. O C acrescenta `Machine::rentals()` e
+`Machine::scopeAvailableBetween()` ao model `Machine` do B.
+Plano completo de todos: `docs/PLANO_IMPLEMENTACAO.md`; nomes exatos entre partes: `docs/CONTRATOS.md`.
 
 | # | Branch | O quê |
 |---|---|---|
-| C1 | `feat/alugueres-modelos` | Enums `RentalStatus`, `PaymentStatus`; migrations `payments`, `rentals`; models `Payment`, `Rental`; `User::rentals()`, `Machine::rentals()`; testes de relações |
-| C2 | `feat/alugueres-seeders` | `PaymentFactory`, `RentalFactory` (`status()`, `between()`), `RentalSeeder` sem sobreposições, todos os estados, atrasos e penalizações; partes do `SeederTest` |
-| C3 | `feat/alugueres-regras` | `BusinessRuleException`, `AvailabilityService`, `Machine::scopeAvailableBetween`, preço, `submitCart`, `PaymentService::recalculate` |
-| C4 | `feat/alugueres-ciclo` | `approve`, `reject`, `cancel`, `pickup`, `registerReturn`, `penaltyFor`, `PaymentService::changeStatus` |
-| C5 | `feat/carrinho-cliente` | Carrinho (sessão), submissão, "Os meus alugueres", "Os meus pagamentos", verificação de dono |
-| C6 | `feat/admin-alugueres` | Admin: listar/filtrar, aprovar, rejeitar, levantamento, devolução, editar datas (pendente), apagar (rejeitado/cancelado), estado dos pagamentos |
-| C7 | `feat/api-alugueres` | API v1 `rentals` e `payments` + ações (depois de o A configurar a API) |
+| B1 | `feat/inventario-modelos` | Enum `MachineStatus`; migrations `categories`, `equipment_models`, `locations`, `machines`, `maintenance_logs` (`2026_12_09_…`); models, relações, casts, `display_name`, `cover_image_url`; factories |
+| B2 | `feat/inventario-seeders` | `CatalogSeeder`, `MachineSeeder` (200 máquinas), manutenções, SVGs de placeholder |
+| B3 | `feat/admin-catalogo` | CRUD admin de Categorias, Localizações, Modelos (RF06) |
+| B4 | `feat/admin-maquinas` | CRUD de Máquinas com várias fotos, estado manual, manutenções + `MaintenanceService` (RF07, RF18, RF19) |
+| B5 | `feat/catalogo-publico` | Catálogo com filtros/paginação e página de detalhe com formulário `cart.add` (RF08, RF09) |
+| B6 | `feat/api-inventario` | API v1 `categories`, `equipment-models`, `locations`, `machines`, `maintenance-logs` |
 
-As migrations do C têm de ter **data posterior** às de `users` (A) e `machines`/`maintenance_logs` (B).
+Migrations do B com data `2026_12_09_…`: depois de `users` (A, `2026_12_08_…`) e antes de
+`payments`/`rentals` (C, `2026_12_10_…`).
 
 ## 3. Stack e ambiente
 
@@ -113,7 +114,22 @@ rentals (id, machine_id, user_id, payment_id, created_at, start_date, end_date, 
 - `Rental`: `machine()`, `user()`, `payment()`, `scopeBlocking()` (= `aprovado|ativo`), `isOwnedBy(User)`.
 - `Payment`: `rentals()`, `belongsToUser(User)`.
 
-## 6. Interfaces do Elemento C (assinaturas combinadas com o grupo)
+## 6. Interfaces combinadas com o grupo
+
+Do B (usadas por A e C):
+
+```php
+MachineStatus::Disponivel|Manutencao|Indisponivel   // label(), badge()
+Machine: equipmentModel(), location(), maintenanceLogs(); casts status/image_paths/daily_price;
+         accessors display_name ("{brand} {model_name}"), cover_image_url (1.ª foto ou placeholder da categoria)
+Machine::factory()->status(MachineStatus $s); MaintenanceLog::factory()->for($machine)
+MaintenanceService::create(Machine $m, array $data): MaintenanceLog
+//   recusa sobreposição com $m->rentals()->blocking(): "Existe um aluguer aprovado/ativo nesse período."
+// Rotas: catalog.index, catalog.show, admin.categories.*, admin.locations.*, admin.equipment-models.*,
+//        admin.machines.*, admin.machines.status, admin.machines.maintenance.*
+```
+
+Do C (usadas pelo B):
 
 ```php
 // app/Exceptions/BusinessRuleException.php — extends \RuntimeException, mensagem em pt para o utilizador
