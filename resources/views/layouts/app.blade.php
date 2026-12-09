@@ -11,15 +11,13 @@
 </head>
 <body class="d-flex flex-column min-vh-100">
     @php
-        // Links da navbar consoante o papel. Cada link só aparece se a rota já existir (Route::has),
+        // Links consoante o papel. Cada link só aparece se a rota já existir (Route::has),
         // para o site não dar erro antes de cada elemento do grupo juntar a sua parte.
         $authUser = auth()->user();
         $isAdmin = $authUser && method_exists($authUser, 'isAdmin') && $authUser->isAdmin();
         $cartCount = count(session('cart', []));
+        $group = request()->routeIs('catalog.index') ? request('group') : null;
         $adminLinks = [
-            'Visão geral' => [
-                'dashboard' => 'Dashboard',
-            ],
             'Catálogo' => [
                 'admin.machines.index' => 'Máquinas',
                 'admin.categories.index' => 'Categorias',
@@ -34,9 +32,20 @@
                 'admin.users.index' => 'Utilizadores',
             ],
         ];
+        // Registar: o Auth0 abre o ecrã de criar conta com screen_hint=signup (rota "register" do Elemento A)
+        $registerUrl = Route::has('register') ? route('register') : url('/login?screen_hint=signup');
+        $loginUrl = Route::has('login') ? route('login') : url('/login');
     @endphp
 
-    <nav class="navbar navbar-expand-lg navbar-dark agro-navbar shadow-sm">
+    {{-- Barra fina de informação --}}
+    <div class="agro-topbar d-none d-md-block">
+        <div class="container d-flex justify-content-between small">
+            <span>📍 Levantamento em 6 ilhas dos Açores</span>
+            <span>🌾 Primeiro paga, depois leva · Preço por dia, sem surpresas</span>
+        </div>
+    </div>
+
+    <nav class="navbar navbar-expand-lg navbar-dark agro-navbar sticky-top">
         <div class="container">
             <a class="navbar-brand" href="{{ route('home') }}" aria-label="AgroRent — início">
                 <x-logo />
@@ -47,33 +56,20 @@
             </button>
 
             <div class="collapse navbar-collapse" id="mainNav">
-                {{-- Links principais --}}
-                <ul class="navbar-nav me-auto">
+                {{-- Centro: Máquinas e Acessórios --}}
+                <ul class="navbar-nav mx-lg-auto agro-navbar__center">
                     <li class="nav-item">
-                        <a class="nav-link @if (request()->routeIs('catalog.*')) active @endif" href="{{ route('catalog.index') }}">Máquinas</a>
+                        <a class="nav-link @if ($group === 'maquinas') active @endif" href="{{ route('catalog.index', ['group' => 'maquinas']) }}">🚜 Máquinas</a>
                     </li>
-                    @auth
-                        @if (! $isAdmin)
-                            @if (Route::has('rentals.index'))
-                                <li class="nav-item">
-                                    <a class="nav-link @if (request()->routeIs('rentals.*')) active @endif" href="{{ route('rentals.index') }}">Os meus alugueres</a>
-                                </li>
-                            @endif
-                            @if (Route::has('payments.index'))
-                                <li class="nav-item">
-                                    <a class="nav-link @if (request()->routeIs('payments.*')) active @endif" href="{{ route('payments.index') }}">Pagamentos</a>
-                                </li>
-                            @endif
-                        @endif
-                        @if (Route::has('dashboard'))
-                            <li class="nav-item">
-                                <a class="nav-link @if (request()->routeIs('dashboard')) active @endif" href="{{ route('dashboard') }}">Dashboard</a>
-                            </li>
-                        @endif
-                    @endauth
+                    <li class="nav-item">
+                        <a class="nav-link @if ($group === 'acessorios') active @endif" href="{{ route('catalog.index', ['group' => 'acessorios']) }}">🔧 Acessórios</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('home') }}#como-funciona">Como funciona</a>
+                    </li>
                 </ul>
 
-                {{-- Lado direito: carrinho, administração, conta --}}
+                {{-- Direita: carrinho, administração, conta (ou Registar / Entrar) --}}
                 <ul class="navbar-nav align-items-lg-center gap-lg-1">
                     @auth
                         @if (! $isAdmin && Route::has('cart.index'))
@@ -92,8 +88,8 @@
                                 <a class="nav-link dropdown-toggle @if (request()->routeIs('admin.*')) active @endif" href="#" role="button"
                                    data-bs-toggle="dropdown" aria-expanded="false">Administração</a>
                                 <ul class="dropdown-menu dropdown-menu-end">
-                                    @foreach ($adminLinks as $group => $links)
-                                        <li><h6 class="dropdown-header">{{ $group }}</h6></li>
+                                    @foreach ($adminLinks as $groupName => $links)
+                                        <li><h6 class="dropdown-header">{{ $groupName }}</h6></li>
                                         @foreach ($links as $routeName => $label)
                                             @if (Route::has($routeName))
                                                 <li><a class="dropdown-item" href="{{ route($routeName) }}">{{ $label }}</a></li>
@@ -112,6 +108,15 @@
                                 👤 {{ $authUser->name }}
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end">
+                                @if (Route::has('dashboard'))
+                                    <li><a class="dropdown-item" href="{{ route('dashboard') }}">{{ $isAdmin ? 'Dashboard' : 'A minha área' }}</a></li>
+                                @endif
+                                @if (! $isAdmin && Route::has('rentals.index'))
+                                    <li><a class="dropdown-item" href="{{ route('rentals.index') }}">Os meus alugueres</a></li>
+                                @endif
+                                @if (! $isAdmin && Route::has('payments.index'))
+                                    <li><a class="dropdown-item" href="{{ route('payments.index') }}">Os meus pagamentos</a></li>
+                                @endif
                                 @if (Route::has('profile.show'))
                                     <li><a class="dropdown-item" href="{{ route('profile.show') }}">O meu perfil</a></li>
                                 @endif
@@ -125,7 +130,10 @@
                         </li>
                     @else
                         <li class="nav-item">
-                            <a class="btn btn-warning btn-sm px-3" href="{{ Route::has('login') ? route('login') : url('/login') }}">Entrar</a>
+                            <a class="btn btn-outline-light btn-sm px-3 me-lg-1 mb-2 mb-lg-0" href="{{ $registerUrl }}">Registar</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-warning btn-sm px-3" href="{{ $loginUrl }}">Entrar</a>
                         </li>
                     @endauth
                 </ul>
@@ -133,25 +141,58 @@
         </div>
     </nav>
 
+    {{-- Zona de ponta a ponta antes do conteúdo (usada pela página inicial) --}}
+    @yield('hero')
+
     <main class="container py-4 flex-grow-1">
         <x-flash />
         @yield('content')
     </main>
 
-    <footer class="agro-footer py-4 mt-auto">
+    <footer class="agro-footer pt-5 pb-3 mt-auto">
         <div class="container">
-            <div class="row g-3 align-items-center">
-                <div class="col-md-6">
-                    <x-logo :size="28" />
-                    <p class="small mb-0 mt-2">Aluguer de máquinas agrícolas nos Açores — tratores, ceifeiras, pulverizadores e muito mais.</p>
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <x-logo :size="32" />
+                    <p class="small mt-3 mb-0">
+                        Aluguer de máquinas agrícolas e acessórios nos Açores. Tratores, ceifeiras, pulverizadores e muito
+                        mais, à distância de um pedido.
+                    </p>
                 </div>
-                <div class="col-md-6 text-md-end small">
-                    <a href="{{ route('catalog.index') }}">Catálogo</a>
-                    @if (Route::has('dashboard'))
-                        · <a href="{{ route('dashboard') }}">Área pessoal</a>
-                    @endif
-                    <div class="mt-1">Programação Web {{ date('Y') }}</div>
+                <div class="col-6 col-lg-2">
+                    <h2 class="agro-footer__title">Catálogo</h2>
+                    <ul class="list-unstyled small">
+                        <li><a href="{{ route('catalog.index', ['group' => 'maquinas']) }}">Máquinas</a></li>
+                        <li><a href="{{ route('catalog.index', ['group' => 'acessorios']) }}">Acessórios</a></li>
+                        <li><a href="{{ route('catalog.index') }}">Ver tudo</a></li>
+                    </ul>
                 </div>
+                <div class="col-6 col-lg-3">
+                    <h2 class="agro-footer__title">Conta</h2>
+                    <ul class="list-unstyled small">
+                        @guest
+                            <li><a href="{{ $registerUrl }}">Criar conta</a></li>
+                            <li><a href="{{ $loginUrl }}">Entrar</a></li>
+                        @else
+                            @if (Route::has('dashboard'))
+                                <li><a href="{{ route('dashboard') }}">A minha área</a></li>
+                            @endif
+                            @if (Route::has('profile.show'))
+                                <li><a href="{{ route('profile.show') }}">O meu perfil</a></li>
+                            @endif
+                        @endguest
+                        <li><a href="{{ route('home') }}#como-funciona">Como funciona</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3">
+                    <h2 class="agro-footer__title">Onde estamos</h2>
+                    <p class="small mb-0">Ponta Delgada · Ribeira Grande · Lagoa · Angra do Heroísmo · Horta · Vila do Porto</p>
+                </div>
+            </div>
+            <hr class="border-light opacity-25 my-4">
+            <div class="d-flex flex-wrap justify-content-between small opacity-75">
+                <span>© {{ date('Y') }} AgroRent</span>
+                <span>Projeto de Programação Web</span>
             </div>
         </div>
     </footer>
