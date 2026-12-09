@@ -241,6 +241,161 @@ $focus-ring-color: rgba($agro-leaf, .35);
     li.is-current { background: $agro-wheat; color: $agro-forest; }
 }
 
+// ---------- 10. Barra de topo, navbar central, rodapé ----------
+.agro-topbar {
+    background: darken($agro-forest, 6%);
+    color: rgba(#fff, .75);
+    padding: .3rem 0;
+}
+
+.agro-navbar__center .nav-link {
+    font-size: 1.05rem;
+    font-weight: 600;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+}
+
+.agro-footer__title {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: $agro-wheat;
+    margin-bottom: .75rem;
+}
+
+.text-white-75 { color: rgba(#fff, .8) !important; }
+
+.catalog-tabs .nav-link {
+    color: $agro-forest;
+    font-weight: 600;
+    border: 1px solid rgba($agro-forest, .15);
+    margin-right: .5rem;
+    background: #fff;
+}
+.catalog-tabs .nav-link.active { background: $agro-green; border-color: $agro-green; color: #fff; }
+
+// ---------- 11. Página inicial ----------
+.home-hero {
+    position: relative;
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: $agro-forest;
+
+    .home-hero__bg {
+        position: absolute;
+        inset: 0;
+        background-size: cover;
+        background-position: center bottom;
+    }
+
+    // Escurece o lado esquerdo para o texto se ler bem
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba($agro-forest, .92) 0%, rgba($agro-forest, .65) 45%, rgba($agro-forest, 0) 75%);
+        z-index: 1;
+    }
+    .container { z-index: 2; }
+
+    h1 { letter-spacing: -.02em; text-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+}
+
+.home-hero__kicker {
+    background: rgba($agro-wheat, .95);
+    color: $agro-forest;
+    font-weight: 700;
+    padding: .5rem .8rem;
+}
+
+.home-search-wrap {
+    position: relative;
+    z-index: 3;
+    margin-top: -3rem;
+}
+.home-search {
+    border-top: 5px solid $agro-wheat !important;
+    box-shadow: 0 1rem 2.5rem rgba($agro-forest, .2);
+}
+
+.home-stats { margin-top: 2.5rem; }
+.home-stat {
+    background: #fff;
+    border-radius: $border-radius-lg;
+    padding: 1.25rem .75rem;
+    height: 100%;
+    box-shadow: 0 .125rem .5rem rgba($agro-forest, .06);
+    border-bottom: 4px solid $agro-leaf;
+
+    .home-stat__value { display: block; font-size: 2rem; font-weight: 800; color: $agro-forest; line-height: 1.1; }
+    .home-stat__label { display: block; color: $agro-soil; font-size: .9rem; }
+}
+
+.home-category {
+    position: relative;
+    display: block;
+    height: 200px;
+    border-radius: $border-radius-lg;
+    overflow: hidden;
+    text-decoration: none;
+    box-shadow: 0 .25rem 1rem rgba($agro-forest, .12);
+
+    img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+
+    .home-category__overlay {
+        position: absolute;
+        inset: auto 0 0 0;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: 1rem;
+        color: #fff;
+        background: linear-gradient(0deg, rgba($agro-forest, .95), rgba($agro-forest, .55) 70%, transparent);
+    }
+    .home-category__icon { font-size: 1.8rem; }
+    .home-category__title { font-weight: 800; font-size: 1.15rem; }
+    .home-category__count { font-size: .85rem; color: rgba(#fff, .85); }
+    .home-category__arrow {
+        margin-left: auto;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: $agro-wheat;
+        color: $agro-forest;
+        font-weight: 800;
+        transition: transform .2s ease;
+    }
+
+    &:hover img { transform: scale(1.06); }
+    &:hover .home-category__arrow { transform: translateX(4px); }
+}
+
+.home-steps { background: $agro-sprout; }
+.home-step {
+    background: #fff;
+    border-radius: $border-radius-lg;
+    padding: 1.25rem;
+    box-shadow: 0 .125rem .5rem rgba($agro-forest, .06);
+
+    .home-step__top { display: flex; justify-content: space-between; align-items: center; }
+}
+
+.home-cta {
+    background:
+        repeating-linear-gradient(-45deg, rgba(#fff, .12) 0 12px, transparent 12px 24px),
+        linear-gradient(90deg, $agro-wheat, lighten($agro-wheat, 12%));
+    color: $agro-forest;
+
+    h2 { color: $agro-forest; }
+}
+
+.accordion-button:not(.collapsed) { background: $agro-sprout; color: $agro-forest; font-weight: 600; }
+
 // Páginas de erro
 .error-code {
     font-size: 5rem;

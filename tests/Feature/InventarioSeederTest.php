@@ -50,6 +50,20 @@ class InventarioSeederTest extends TestCase
         }
     }
 
+    public function test_reboques_pulverizadores_e_enfardadeiras_sao_acessorios(): void
+    {
+        $this->seed(CatalogSeeder::class);
+
+        $this->assertEqualsCanonicalizing(
+            ['Pulverizadores', 'Enfardadeiras', 'Reboques'],
+            Category::accessories()->pluck('type')->all()
+        );
+        $this->assertEqualsCanonicalizing(
+            ['Tratores', 'Ceifeiras-debulhadoras', 'Motocultivadores'],
+            Category::machinery()->pluck('type')->all()
+        );
+    }
+
     public function test_catalog_seeder_pode_correr_duas_vezes(): void
     {
         $this->seed(CatalogSeeder::class);
