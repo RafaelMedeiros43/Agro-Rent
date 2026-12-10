@@ -43,6 +43,37 @@ class UserTest extends TestCase
         $this->assertTrue($admin->role->users->contains($admin));
     }
 
+    public function test_factory_cria_admin_e_cliente(): void
+    {
+        $admins = User::factory()->admin()->count(2)->create();
+        $cliente = User::factory()->cliente()->create();
+
+        $this->assertTrue($admins[0]->isAdmin());
+        $this->assertTrue($admins[1]->isAdmin());
+        $this->assertFalse($cliente->isAdmin());
+
+        // Reaproveita os papéis: só existem "admin" e "cliente", sem repetidos
+        $this->assertSame(2, Role::count());
+    }
+
+    public function test_factory_por_omissao_cria_cliente_com_perfil_completo(): void
+    {
+        $user = User::factory()->create();
+
+        $this->assertSame(Role::CLIENTE, $user->role->name);
+        $this->assertTrue($user->hasCompletedProfile());
+        $this->assertMatchesRegularExpression('/^\d{9}$/', $user->nif);
+        $this->assertNull($user->auth0_id);
+    }
+
+    public function test_factory_perfil_incompleto(): void
+    {
+        $user = User::factory()->incompleteProfile()->create();
+
+        $this->assertFalse($user->hasCompletedProfile());
+        $this->assertNull($user->nif);
+    }
+
     public function test_perfil_completo_so_com_morada_telefone_e_nif(): void
     {
         $user = $this->makeUser(Role::CLIENTE);
