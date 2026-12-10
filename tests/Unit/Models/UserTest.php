@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Unit\Models;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Utilizadores e papéis: relação com Role e métodos de ajuda do User (Elemento A).
+ */
+class UserTest extends TestCase
+{
+    use RefreshDatabase;
+
+    // Cria à mão um utilizador com o papel indicado e perfil completo
+    private function makeUser(string $roleName, array $attributes = []): User
+    {
+        $role = Role::firstOrCreate(['name' => $roleName]);
+
+        return User::create(array_merge([
+            'role_id' => $role->id,
+            'name' => 'Maria Silva',
+            'email' => $roleName.'@exemplo.pt',
+            'address' => 'Rua do Mercado, 10, Ponta Delgada',
+            'phone' => '912345678',
+            'nif' => '123456789',
+        ], $attributes));
+    }
+
+    public function test_user_role_helpers(): void
+    {
+        $admin = $this->makeUser(Role::ADMIN);
+        $cliente = $this->makeUser(Role::CLIENTE, ['email' => 'outro@exemplo.pt', 'nif' => '987654321']);
+
+        $this->assertSame('admin', $admin->role->name);
+        $this->assertTrue($admin->isAdmin());
+        $this->assertSame('cliente', $cliente->role->name);
+        $this->assertFalse($cliente->isAdmin());
+
+        // A relação inversa: o papel conhece os seus utilizadores
+        $this->assertTrue($admin->role->users->contains($admin));
+    }
+
+    public function test_perfil_completo_so_com_morada_telefone_e_nif(): void
+    {
+        $user = $this->makeUser(Role::CLIENTE);
+        $this->assertTrue($user->hasCompletedProfile());
+
+        $user->nif = null;
+        $this->assertFalse($user->hasCompletedProfile());
+
+        // Texto vazio conta como não preenchido
+        $user->nif = '123456789';
+        $user->phone = '';
+        $this->assertFalse($user->hasCompletedProfile());
+    }
+}
