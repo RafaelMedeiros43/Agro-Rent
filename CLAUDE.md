@@ -30,6 +30,8 @@ Não alterar código das áreas B/C sem avisar. O C acrescenta `User::rentals()`
 Plano completo de todos: `docs/PLANO_IMPLEMENTACAO.md`; nomes exatos entre partes: `docs/CONTRATOS.md`.
 
 Todo o A é feito no branch **`feat/utilizadores`**, passo a passo (A1 → A7), com commits pequenos feitos pelo Tomás.
+**No fim de cada passo, atualizar `docs/ELEMENTO_A.md`** (ficheiros, o que fazem, decisões e porquê, testes, commits)
+e incluí-lo nos ficheiros do commit sugerido.
 
 | # | O quê |
 |---|---|
