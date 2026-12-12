@@ -1,27 +1,18 @@
-{{--
-    Linha do tempo do aluguer: pendente → aprovado → ativo → devolvido.
-    Rejeitado/cancelado aparecem como aviso em vez da linha. Uso: <x-rental-steps :rental="$rental" />
---}}
+{{-- Percurso de um aluguer. O passo atual fica destacado. --}}
 @props(['rental'])
 
+@use('App\Enums\RentalStatus')
+
 @php
-    $steps = ['pendente' => 'Pedido', 'aprovado' => 'Aprovado', 'ativo' => 'Levantado', 'devolvido' => 'Devolvido'];
-    $current = $rental->status->value;
-    $currentIndex = array_search($current, array_keys($steps), true);
+    $passos = [RentalStatus::Pendente, RentalStatus::Aprovado, RentalStatus::Ativo, RentalStatus::Devolvido];
 @endphp
 
-@if ($currentIndex === false)
-    {{-- rejeitado ou cancelado --}}
-    <div class="alert alert-secondary mb-0">
-        Este aluguer foi <strong>{{ mb_strtolower($rental->status->label()) }}</strong> e já não está ativo.
-    </div>
-@else
-    <ol class="rental-steps" aria-label="Estado do aluguer">
-        @foreach ($steps as $value => $label)
-            <li @class(['is-done' => $loop->index < $currentIndex, 'is-current' => $loop->index === $currentIndex])
-                @if ($loop->index === $currentIndex) aria-current="step" @endif>
-                {{ $loop->index < $currentIndex ? '✓ ' : '' }}{{ $label }}
-            </li>
+@if (in_array($rental->status, $passos, true))
+    <ul class="list-group list-group-horizontal-md text-center mb-4" aria-label="Estado do aluguer">
+        @foreach ($passos as $passo)
+            <li @class(['list-group-item flex-fill', 'active' => $rental->status === $passo])>{{ $passo->label() }}</li>
         @endforeach
-    </ol>
+    </ul>
+@else
+    <div class="alert alert-secondary">Este aluguer foi {{ mb_strtolower($rental->status->label()) }}.</div>
 @endif
