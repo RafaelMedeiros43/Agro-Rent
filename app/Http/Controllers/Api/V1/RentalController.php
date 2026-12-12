@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReturnRequest;
+use App\Http\Requests\Admin\UpdateRentalDatesRequest;
 use App\Http\Requests\Api\V1\SubmitRentalsRequest;
 use App\Http\Resources\PaymentResource;
 use App\Http\Resources\RentalResource;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 
 class RentalController extends Controller
 {
@@ -51,6 +53,36 @@ class RentalController extends Controller
         abort_unless($user->isAdmin() || $rental->isOwnedBy($user), 403);
 
         return new RentalResource($rental->load(['machine.equipmentModel.category', 'machine.location']));
+    }
+
+    // Editar as datas (só admin e só alugueres pendentes); o preço é recalculado no serviço
+    public function update(
+        UpdateRentalDatesRequest $request,
+        Rental $rental,
+        RentalService $rentals,
+    ): RentalResource|JsonResponse {
+        $data = $request->validated();
+
+        return $this->performRentalAction(
+            fn () => $rentals->updateDates(
+                $rental,
+                Carbon::parse($data['start_date']),
+                Carbon::parse($data['end_date']),
+            ),
+            $rental,
+        );
+    }
+
+    // Apagar (só admin e só alugueres rejeitados ou cancelados)
+    public function destroy(Rental $rental, RentalService $rentals): Response|JsonResponse
+    {
+        try {
+            $rentals->delete($rental);
+        } catch (BusinessRuleException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
+
+        return response()->noContent();
     }
 
     public function approve(Rental $rental, RentalService $rentals): RentalResource|JsonResponse

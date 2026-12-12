@@ -31,8 +31,7 @@ class PaymentManagementTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.payments.index', ['status' => PaymentStatus::Pendente->value]))
             ->assertOk()
-            ->assertSee((string) $pending->id)
-            ->assertDontSee('Falhado');
+            ->assertViewHas('payments', fn ($payments) => $payments->pluck('id')->all() === [$pending->id]);
     }
 
     public function test_admin_can_view_payment_and_mark_it_paid(): void
