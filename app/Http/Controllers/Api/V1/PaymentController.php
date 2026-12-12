@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\PaymentService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -29,7 +30,8 @@ class PaymentController extends Controller
             $userId = $user->getKey();
             $query->whereHas('rentals', fn (Builder $rentals) => $rentals->where('user_id', $userId))
                 ->with([
-                    'rentals' => fn (Builder $rentals) => $rentals->where('user_id', $userId)
+                    // No with() o Laravel passa a relação (HasMany) e não um Builder
+                    'rentals' => fn (HasMany $rentals) => $rentals->where('user_id', $userId)
                         ->with(['machine.equipmentModel.category', 'machine.location']),
                 ])
                 ->withCount(['rentals' => fn (Builder $rentals) => $rentals->where('user_id', $userId)]);

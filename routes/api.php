@@ -42,6 +42,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:api')->group(function () 
     Route::get('payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
 
     Route::middleware('role:admin')->group(function () {
+        Route::apiResource('rentals', RentalController::class)->only(['update', 'destroy']);
         Route::post('rentals/{rental}/approve', [RentalController::class, 'approve'])->name('rentals.approve');
         Route::post('rentals/{rental}/reject', [RentalController::class, 'reject'])->name('rentals.reject');
         Route::post('rentals/{rental}/pickup', [RentalController::class, 'pickup'])->name('rentals.pickup');

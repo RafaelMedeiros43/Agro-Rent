@@ -54,7 +54,7 @@ class RentalApiTest extends TestCase
                 ],
             ])
             ->assertUnprocessable()
-            ->assertJsonPath('message', 'A máquina já está alugada entre 10/01/2027 e 12/01/2027.');
+            ->assertJsonPath('message', $machine->display_name.': A máquina já está alugada entre 10/01/2027 e 12/01/2027.');
     }
 
     public function test_client_lists_only_their_own_rentals(): void
@@ -100,6 +100,73 @@ class RentalApiTest extends TestCase
             ->postJson("/api/v1/rentals/{$rental->id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status.value', RentalStatus::Cancelado->value);
+    }
+
+    public function test_admin_updates_the_dates_of_a_pending_rental_via_api(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $rental = $this->rentalFor(User::factory()->cliente()->create());
+        $rental->machine->update(['daily_price' => 100]);
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/v1/rentals/{$rental->id}", ['start_date' => '2027-02-01', 'end_date' => '2027-02-02'])
+            ->assertOk()
+            ->assertJsonPath('data.start_date', '2027-02-01')
+            ->assertJsonPath('data.max_date_return', '2027-02-02')
+            ->assertJsonPath('data.total_price', '200.00');
+
+        $this->assertSame('200.00', $rental->payment->fresh()->total_amount);
+    }
+
+    public function test_api_update_of_a_non_pending_rental_returns_422(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $rental = $this->rentalFor(User::factory()->cliente()->create());
+        $rental->update(['status' => RentalStatus::Aprovado]);
+
+        $this->actingAs($admin, 'api')
+            ->putJson("/api/v1/rentals/{$rental->id}", ['start_date' => '2027-02-01', 'end_date' => '2027-02-02'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Só é possível editar as datas de um aluguer pendente.');
+    }
+
+    public function test_admin_deletes_a_cancelled_rental_via_api(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $rental = $this->rentalFor(User::factory()->cliente()->create());
+        $rental->update(['status' => RentalStatus::Cancelado]);
+
+        $this->actingAs($admin, 'api')
+            ->deleteJson("/api/v1/rentals/{$rental->id}")
+            ->assertNoContent();
+
+        $this->assertModelMissing($rental);
+    }
+
+    public function test_api_delete_of_a_pending_rental_returns_422(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $rental = $this->rentalFor(User::factory()->cliente()->create());
+
+        $this->actingAs($admin, 'api')
+            ->deleteJson("/api/v1/rentals/{$rental->id}")
+            ->assertUnprocessable();
+
+        $this->assertModelExists($rental);
+    }
+
+    public function test_cliente_cannot_update_or_delete_a_rental_via_api(): void
+    {
+        $client = User::factory()->cliente()->create();
+        $rental = $this->rentalFor($client);
+
+        $this->actingAs($client, 'api')
+            ->putJson("/api/v1/rentals/{$rental->id}", ['start_date' => '2027-02-01', 'end_date' => '2027-02-02'])
+            ->assertForbidden();
+
+        $this->actingAs($client, 'api')
+            ->deleteJson("/api/v1/rentals/{$rental->id}")
+            ->assertForbidden();
     }
 
     private function rentalFor(User $user): Rental
