@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // A tabela users passou para 2026_12_08_000002 (depois de roles, por causa da FK role_id).
-        // Não há password_reset_tokens: as palavras-passe ficam no Auth0.
+        // As tabelas users e password_reset_tokens passaram para 2026_12_08_000002
+        // (depois de roles, por causa da FK role_id).
         Schema::create('sessions', function (Blueprint $table) {
             $table->string('id')->primary();
             $table->foreignId('user_id')->nullable()->index();

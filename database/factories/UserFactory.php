@@ -5,14 +5,18 @@ namespace Database\Factories;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
+    // Guarda a palavra-passe já cifrada para não a cifrar outra vez em cada utilizador (mais rápido)
+    protected static ?string $password;
+
     /**
-     * Por omissão: cliente com perfil completo e sem conta Auth0 ligada.
+     * Por omissão: cliente com perfil completo e palavra-passe "password".
      *
      * @return array<string, mixed>
      */
@@ -20,9 +24,10 @@ class UserFactory extends Factory
     {
         return [
             'role_id' => fn () => $this->roleId(Role::CLIENTE),
-            'auth0_id' => null,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'email_verified_at' => now(),
+            'password' => static::$password ??= Hash::make('password'),
             'address' => fake()->streetAddress().', '.fake()->city(),
             'phone' => fake()->numerify('9########'),
             'nif' => fake()->unique()->numerify('#########'),
@@ -41,7 +46,7 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role_id' => $this->roleId(Role::CLIENTE)]);
     }
 
-    // Acabou de entrar pelo Auth0 e ainda não preencheu morada, telefone e NIF
+    // Ainda não preencheu morada, telefone e NIF
     public function incompleteProfile(): static
     {
         return $this->state(fn () => ['address' => null, 'phone' => null, 'nif' => null]);

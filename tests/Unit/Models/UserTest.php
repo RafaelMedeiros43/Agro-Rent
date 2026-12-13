@@ -5,6 +5,8 @@ namespace Tests\Unit\Models;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -26,6 +28,7 @@ class UserTest extends TestCase
             'address' => 'Rua do Mercado, 10, Ponta Delgada',
             'phone' => '912345678',
             'nif' => '123456789',
+            'password' => 'segredo123',
         ], $attributes));
     }
 
@@ -41,6 +44,10 @@ class UserTest extends TestCase
 
         // A relação inversa: o papel conhece os seus utilizadores
         $this->assertTrue($admin->role->users->contains($admin));
+
+        // O cast "hashed" cifra a palavra-passe ao gravar
+        $this->assertNotSame('segredo123', $admin->password);
+        $this->assertTrue(Hash::check('segredo123', $admin->password));
     }
 
     public function test_factory_cria_admin_e_cliente(): void
@@ -63,7 +70,16 @@ class UserTest extends TestCase
         $this->assertSame(Role::CLIENTE, $user->role->name);
         $this->assertTrue($user->hasCompletedProfile());
         $this->assertMatchesRegularExpression('/^\d{9}$/', $user->nif);
-        $this->assertNull($user->auth0_id);
+        // Palavra-passe por omissão "password", guardada cifrada e escondida no JSON
+        $this->assertTrue(Hash::check('password', $user->password));
+        $this->assertArrayNotHasKey('password', $user->toArray());
+    }
+
+    public function test_tabelas_para_login_com_palavra_passe(): void
+    {
+        $this->assertTrue(Schema::hasColumns('users', ['password', 'email_verified_at']));
+        $this->assertFalse(Schema::hasColumn('users', 'auth0_id'));
+        $this->assertTrue(Schema::hasTable('password_reset_tokens'));
     }
 
     public function test_factory_perfil_incompleto(): void

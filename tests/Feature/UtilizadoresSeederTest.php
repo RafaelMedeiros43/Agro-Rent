@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
@@ -32,12 +33,12 @@ class UtilizadoresSeederTest extends TestCase
         $admin = User::where('email', 'admin@agrorent.test')->firstOrFail();
         $this->assertTrue($admin->isAdmin());
         $this->assertTrue($admin->hasCompletedProfile());
-        $this->assertNull($admin->auth0_id); // liga-se ao Auth0 no primeiro login
+        $this->assertTrue(Hash::check('password', $admin->password)); // palavra-passe das contas demo
 
         $demo = User::where('email', 'cliente@agrorent.test')->firstOrFail();
         $this->assertSame(Role::CLIENTE, $demo->role->name);
         $this->assertTrue($demo->hasCompletedProfile());
-        $this->assertNull($demo->auth0_id);
+        $this->assertTrue(Hash::check('password', $demo->password));
     }
 
     public function test_ha_pelo_menos_20_clientes(): void

@@ -9,8 +9,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * Utilizador da plataforma (admin ou cliente). O login é feito no Auth0,
- * por isso não há palavra-passe; a conta liga-se pelo auth0_id.
+ * Utilizador da plataforma (admin ou cliente). Entra com email e palavra-passe (Laravel Breeze).
  */
 class User extends Authenticatable
 {
@@ -19,17 +18,27 @@ class User extends Authenticatable
 
     protected $fillable = [
         'role_id',
-        'auth0_id',
         'name',
         'email',
+        'password',
         'address',
         'phone',
         'nif',
     ];
 
     protected $hidden = [
+        'password',
         'remember_token',
     ];
+
+    // "hashed": a palavra-passe é cifrada automaticamente ao gravar
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
 
     public function role(): BelongsTo
     {
@@ -42,7 +51,7 @@ class User extends Authenticatable
         return $this->role?->name === Role::ADMIN;
     }
 
-    // O perfil está completo quando tem morada, telefone e NIF (pedidos no primeiro login)
+    // O perfil está completo quando tem morada, telefone e NIF
     public function hasCompletedProfile(): bool
     {
         return filled($this->address) && filled($this->phone) && filled($this->nif);

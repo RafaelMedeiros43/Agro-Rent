@@ -22,7 +22,10 @@ Se algo aqui contradisser esses ficheiros, parar e perguntar.
    `php artisan test` tem de passar antes de dizer que uma tarefa está feita.
 6. **Não usar:** Livewire, Inertia, Filament, Nova, SPA, Policies. Só controllers + Blade.
 
-## 2. O utilizador é o Tomás — Elemento A (Utilizadores, Auth0, Dashboard, base da API)
+## 2. O utilizador é o Tomás — Elemento A (Utilizadores, autenticação, Dashboard, base da API)
+
+> **Mudança (13/12/2026):** o grupo deixou o Auth0 (não há tenant). A autenticação passa a ser
+> **Laravel Breeze (Blade)** com email + palavra-passe; a API usa **Sanctum** (Bearer token).
 
 Pacote "Users". Outros elementos: **B** = Inventário e catálogo (B1–B4 já na `main`),
 **C** = Alugueres e Pagamentos (já tem C1–C3 em branches `feat/alugueres-*`).
@@ -35,11 +38,11 @@ e incluí-lo nos ficheiros do commit sugerido.
 
 | # | O quê |
 |---|---|
-| A1 | Migrations `roles` e `users` (`2026_12_08_…`; sem `password`, com `auth0_id`, `address`, `phone`, `nif char(9)`, `role_id`); `Role` (`ADMIN`, `CLIENTE`), `User` (`role()`, `isAdmin()`, `hasCompletedProfile()`); `UserFactory` (`admin()`, `cliente()`, `incompleteProfile()`); `RoleSeeder`, `UserSeeder` |
-| A2 | Auth0 (`auth0/login` v7), guards conforme `AUTH0_ENABLED`, `App\Auth0\UserRepository`, middlewares `role` e `profile.completed` (RF01–RF03) |
+| A1 | Migrations `roles`, `users` e `password_reset_tokens` (`2026_12_08_…`; com `password`, `email_verified_at`, `address`, `phone`, `nif char(9)`, `role_id`); `Role` (`ADMIN`, `CLIENTE`), `User` (`role()`, `isAdmin()`, `hasCompletedProfile()`); `UserFactory` (`admin()`, `cliente()`, `incompleteProfile()`); `RoleSeeder`, `UserSeeder` |
+| A2 | Laravel Breeze (Blade): login, registo (cria `cliente`), recuperar palavra-passe; middlewares `role` e `profile.completed` (RF01–RF03) |
 | A3 | Perfil: completar, ver, editar; página "Token da API"; navbar por papel (RF05) |
-| A4 | CRUD admin de utilizadores com Auth0 Management API (`Auth0UserManager` + fake nos testes) (RF04) |
-| A5 | Base da API: `routes/api.php` (`v1`, `auth:api`), erros JSON 401/403/404/422, API `users` (RF21) |
+| A4 | CRUD admin de utilizadores (RF04) |
+| A5 | Base da API: `php artisan install:api` (Sanctum), `routes/api.php` (`v1`, `auth:sanctum`), erros JSON 401/403/404/422, API `users` (RF21) |
 | A6 | Dashboard: `DashboardStats`, `DashboardController`, views admin (Chart.js) e cliente (RF20) |
 | A7 | README, segurança (HTTPS, CSRF, XSS), `docs/api.http` (RNF01) |
 
@@ -49,11 +52,10 @@ Migrations do A com data `2026_12_08_…`: antes do inventário (B, `2026_12_09_
 ## 3. Stack e ambiente
 
 - **Laravel 12** (PHP 8.2 do XAMPP não corre o 13), **MySQL 8** (InnoDB, FKs, tudo por migrations).
-- **Auth0** (`auth0/login` v7) para web (sessão) e API (Bearer JWT). Sem coluna `password`; `users.auth0_id`.
+- **Laravel Breeze (Blade)** para a web (sessão, email + palavra-passe); **Sanctum** para a API (Bearer token).
 - Blade + **Bootstrap 5** via Vite; **Chart.js** no dashboard.
-- Testes: PHPUnit com SQLite `:memory:`; `phpunit.xml` tem `AUTH0_ENABLED=false` → guards `web` e `api`
-  usam `session` + Eloquent, por isso `actingAs($user)` / `actingAs($user, 'api')` funcionam. Os testes
-  nunca acedem à rede.
+- Testes: PHPUnit com SQLite `:memory:`; `actingAs($user)` na web e `Sanctum::actingAs($user)` na API.
+  Os testes nunca acedem à rede. A factory e os seeders usam a palavra-passe `password`.
 - Windows: correr `composer` na PowerShell (no Git Bash bloqueia no `unzip`). O serviço `MySQL80` tem de
   estar ligado para `php artisan serve` (sessões na BD).
 - Comandos: `php artisan test`, `php artisan test --filter=Nome`, `php artisan migrate:fresh --seed`,
@@ -102,7 +104,7 @@ Ciclo do aluguer: `pendente --aprovar--> aprovado --levantamento--> ativo --devo
 
 ```
 roles (id, name unique, description)
-users (id, role_id→roles, auth0_id unique null, name, email unique, address, phone, nif char(9) unique null)
+users (id, role_id→roles, name, email unique, email_verified_at null, password, address, phone, nif char(9) unique null)
 categories (id, type, description)
 equipment_models (id, category_id→categories, brand, model_name)
 locations (id, name)
@@ -194,7 +196,7 @@ O A usa `Rental`/`Payment` no dashboard. O detalhe da máquina (B) faz POST para
 
 ## 9. Seeders
 
-Os seeders **nunca chamam o Auth0** (`migrate:fresh --seed` tem de funcionar offline e repetir-se sem erros).
+`migrate:fresh --seed` tem de funcionar offline e repetir-se sem erros. Contas demo com palavra-passe `password`.
 `.env`: `ADMIN_EMAIL` (admin) e `DEMO_CLIENT_EMAIL` (cliente demo com alugueres `pendente`, `aprovado`,
 `ativo`, `devolvido`). Alugueres por máquina em janelas **sem sobreposição**, relativas a `today()`,
 todos os estados, ≥3 atrasados (`ativo` com `max_date_return < today`), ≥2 `devolvido` com penalização;

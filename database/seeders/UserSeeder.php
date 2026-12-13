@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Admin e cliente de demonstração (emails do .env) e 20 clientes de exemplo.
- * Não chama o Auth0: o auth0_id fica vazio e a conta liga-se pelo email no primeiro login.
+ * Todas as contas têm a palavra-passe "password" (só para demonstração).
  */
 class UserSeeder extends Seeder
 {
@@ -23,6 +23,7 @@ class UserSeeder extends Seeder
             [
                 'role_id' => $admin->id,
                 'name' => 'Administrador AgroRent',
+                'password' => 'password',
                 'address' => 'Rua Dr. Aristides Moreira da Mota, 1, Ponta Delgada',
                 'phone' => '296000000',
                 'nif' => '500000000',
@@ -34,6 +35,7 @@ class UserSeeder extends Seeder
             [
                 'role_id' => $cliente->id,
                 'name' => 'João Agricultor',
+                'password' => 'password',
                 'address' => 'Caminho da Levada, 25, Ribeira Grande',
                 'phone' => '912000000',
                 'nif' => '200000000',
