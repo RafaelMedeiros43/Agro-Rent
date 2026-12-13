@@ -1,0 +1,130 @@
+### AgroRent — exemplos da API v1 (RF21)
+# Abrir no VS Code com a extensão "REST Client" (ou no PhpStorm) e carregar em "Send Request".
+# 1. Entrar no site, abrir "Token da API" no menu e gerar um token.
+# 2. Colar o token em @token abaixo. Para os pedidos de admin, usar o token de uma conta admin.
+# Todas as respostas são JSON; erros: 401 sem token, 403 sem permissão, 404 não existe, 422 dados/regra inválidos.
+
+@base = http://localhost:8000/api/v1
+@token = COLAR_AQUI_O_TOKEN
+
+### Quem sou eu
+GET {{base}}/me
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Sem token → 401 "Não autenticado."
+GET {{base}}/me
+Accept: application/json
+
+### ───────── Utilizadores (só admin) ─────────
+
+### Listar (com pesquisa por nome, email ou NIF)
+GET {{base}}/users?search=silva
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Criar
+POST {{base}}/users
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "Maria Teste",
+  "email": "maria@exemplo.pt",
+  "password": "palavra-passe-segura",
+  "role_id": 2,
+  "address": "Rua do Teste, 1",
+  "phone": "912345678",
+  "nif": "123456789"
+}
+
+### Ver
+GET {{base}}/users/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Editar (mudar o papel)
+PUT {{base}}/users/2
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "Maria Teste",
+  "email": "maria@exemplo.pt",
+  "role_id": 1
+}
+
+### Remover (422 se tiver alugueres ou for a própria conta)
+DELETE {{base}}/users/2
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### ───────── Inventário ─────────
+
+### Máquinas (filtros e paginação)
+GET {{base}}/machines?category_id=1&min_price=50&max_price=300&page=1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Máquinas livres num período
+GET {{base}}/machines?start_date=2027-03-01&end_date=2027-03-05
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Categorias
+GET {{base}}/categories
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### ───────── Alugueres e pagamentos ─────────
+
+### Os meus alugueres (o admin vê todos)
+GET {{base}}/rentals
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Pedir aluguer (1 pagamento + 1 aluguer por item) → 201
+POST {{base}}/rentals
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "items": [
+    { "machine_id": 1, "start_date": "2027-03-01", "end_date": "2027-03-05" },
+    { "machine_id": 2, "start_date": "2027-03-10", "end_date": "2027-03-12" }
+  ]
+}
+
+### Cancelar um aluguer pendente (só o dono)
+POST {{base}}/rentals/1/cancel
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Admin: aprovar
+POST {{base}}/rentals/1/approve
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Admin: registar devolução
+POST {{base}}/rentals/1/return
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: application/json
+
+{ "actual_date_return": "2027-03-07" }
+
+### Os meus pagamentos
+GET {{base}}/payments
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Admin: mudar o estado do pagamento
+PATCH {{base}}/payments/1/status
+Authorization: Bearer {{token}}
+Accept: application/json
+Content-Type: application/json
+
+{ "status": "pago" }

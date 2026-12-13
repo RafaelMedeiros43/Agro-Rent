@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // RNF01: em produção todos os links e redirecionamentos usam HTTPS.
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
     }
 }

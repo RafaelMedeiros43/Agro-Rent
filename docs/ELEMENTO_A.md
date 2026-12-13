@@ -15,7 +15,7 @@ Atualizado no fim de cada passo. Serve para rever o trabalho e preparar a defesa
 | A4 — CRUD admin de utilizadores | ✅ Feito |
 | A5 — Base da API (Sanctum), API `users` e página "Token da API" | ✅ Feito |
 | A6 — Dashboard | ✅ Feito |
-| A7 — README e segurança | ⏳ Por fazer |
+| A7 — README e segurança | ✅ Feito |
 
 ---
 
@@ -377,3 +377,40 @@ máquinas mais alugadas e receita; para o cliente, os seus alugueres ativos, pen
 > "O CRUD de utilizadores usa o mesmo Form Request e o mesmo Service que a API. As regras de remoção estão no
 > `UserService`: o admin não se pode remover a si próprio nem remover quem tem alugueres; o controller apanha a
 > `BusinessRuleException` e mostra a mensagem, por isso nunca aparece um erro 500."
+
+---
+
+## A7 — README, segurança e `docs/api.http`
+
+**Objetivo (RNF01):** palavras-passe com hash seguro, HTTPS e proteção contra CSRF, injeção de SQL e XSS;
+documentar como instalar, entrar e usar a API.
+
+### Ficheiros
+| Ficheiro | O que faz |
+|---|---|
+| `app/Providers/AppServiceProvider.php` | Em produção (`APP_ENV=production`), `URL::forceScheme('https')`: todos os links e redirecionamentos passam a HTTPS. |
+| `.env.example` | `SESSION_SECURE_COOKIE` documentado (`true` em produção: o cookie de sessão só vai por HTTPS). |
+| `README.md` | Saiu a secção do Auth0; entraram as contas demo (palavra-passe `password`), a autenticação (Breeze + Sanctum), a API (códigos 401/403/404/422) e a tabela de segurança. |
+| `docs/api.http` | Exemplos de pedidos à API v1 (me, users, machines, rentals, payments) para a extensão REST Client. |
+
+**Decisões e porquê:**
+- **CSRF, XSS e SQL já estavam protegidos** pelo Laravel (`@csrf`, `{{ }}`, Eloquent com parâmetros). Não havia
+  código a escrever, mas faltava a prova: os testes ficam a garantir que ninguém estraga isso mais tarde.
+- **HTTPS só em produção:** em desenvolvimento o `php artisan serve` não tem certificado; forçar HTTPS lá partia tudo.
+- Para testar o CSRF, o teste muda o ambiente para `production`, porque nos testes o Laravel desliga a verificação.
+
+### Testes
+| Ficheiro | Testes |
+|---|---|
+| `tests/Feature/SecurityTest.php` | POST sem token CSRF → 419; formulários de login e registo têm `_token`; nome `<script>` aparece escapado; pesquisa `' OR '1'='1` não devolve todos; em produção `url('/')` começa por `https://` |
+
+5 testes novos. Os 4 primeiros passaram logo (a proteção já existia); o do HTTPS falhou e passou depois da
+alteração no `AppServiceProvider`. Suite completa: 291 testes, 0 falhas.
+
+### Commit do A7 (sugerido)
+`docs: README, segurança (HTTPS) e exemplos da API`
+
+### Como explicar na defesa (resumo)
+> "As palavras-passe ficam com hash bcrypt. Contra CSRF, todos os formulários têm `@csrf` e um pedido sem token
+> dá 419; contra XSS, o Blade escapa tudo com `{{ }}`; contra injeção de SQL, só usamos Eloquent com parâmetros.
+> Em produção o `AppServiceProvider` força HTTPS. Cada uma destas proteções tem um teste no `SecurityTest`."
