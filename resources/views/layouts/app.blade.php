@@ -23,7 +23,26 @@
                     {{-- Elemento C: links "Carrinho", "Os meus alugueres", "Pagamentos" --}}
                 </ul>
                 <ul class="navbar-nav">
-                    {{-- Elemento A: "Entrar" / nome do utilizador, "Perfil", "Administração", "Sair" --}}
+                    {{-- Elemento A: links conforme o utilizador entrou ou não e o seu papel --}}
+                    @auth
+                        @if (auth()->user()->isAdmin())
+                            <li class="nav-item">
+                                <a class="nav-link @if (request()->routeIs('admin.*')) active @endif" href="{{ route('admin.machines.index') }}">Administração</a>
+                            </li>
+                        @endif
+                        <li class="nav-item">
+                            <span class="navbar-text me-lg-3">{{ auth()->user()->name }}</span>
+                        </li>
+                        <li class="nav-item">
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="btn btn-link nav-link">Sair</button>
+                            </form>
+                        </li>
+                    @else
+                        <li class="nav-item"><a class="nav-link" href="{{ route('login') }}">Entrar</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('register') }}">Registar</a></li>
+                    @endauth
                 </ul>
             </div>
         </div>

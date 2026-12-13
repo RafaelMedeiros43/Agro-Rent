@@ -10,7 +10,7 @@ Atualizado no fim de cada passo. Serve para rever o trabalho e preparar a defesa
 | Passo | Estado |
 |---|---|
 | A1 — Tabelas, models, factory e seeders | ✅ Feito |
-| A2 — Laravel Breeze (Blade) e middlewares `role` / `profile.completed` | ⏳ Por fazer |
+| A2 — Laravel Breeze (Blade) e middlewares `role` / `profile.completed` | ✅ Feito |
 | A3 — Perfil e página "Token da API" | ⏳ Por fazer |
 | A4 — CRUD admin de utilizadores | ⏳ Por fazer |
 | A5 — Base da API (Sanctum) e API `users` | ⏳ Por fazer |
@@ -106,3 +106,65 @@ Cada teste foi escrito primeiro, visto a falhar e depois a passar.
 > Cada utilizador tem um papel (`admin` ou `cliente`) numa tabela `roles`. O `User` tem métodos pequenos —
 > `isAdmin()` e `hasCompletedProfile()` — que os middlewares e as views vão usar. A factory e os seeders criam
 > contas com a palavra-passe `password` para os testes e a demonstração."
+
+---
+
+## A2 — Laravel Breeze (Blade) e middlewares `role` / `profile.completed`
+
+**Objetivo:** entrar e sair (RF01), recuperar a palavra-passe por email (RF02), auto-registo como cliente (RF03)
+e restringir as páginas por papel (RNF02).
+
+### Como usámos o Breeze
+- `composer require laravel/breeze --dev` instala o pacote, mas **não corremos `php artisan breeze:install`**:
+  esse comando troca o Bootstrap por Tailwind e reescreve o layout, o `routes/web.php` e o `package.json`
+  (estragava as páginas do B).
+- Copiámos só o que precisamos de `vendor/laravel/breeze/stubs/default` (controllers, `LoginRequest`, rotas e testes),
+  traduzimos e adaptámos. As views foram feitas de novo em **Bootstrap**, com o componente `x-form.input` do B.
+- Ficou de fora o que não está nos requisitos: verificação de email, confirmar palavra-passe e perfil (o perfil é o A3).
+
+### Ficheiros
+| Ficheiro | O que faz |
+|---|---|
+| `routes/auth.php` (incluído em `routes/web.php`) | `/entrar`, `/registar`, `/sair`, `/recuperar-palavra-passe`, `/nova-palavra-passe/{token}`. URLs em pt, nomes do Breeze (`login`, `register`, `logout`, `password.request`, `password.email`, `password.reset`, `password.store`). |
+| `app/Http/Controllers/Auth/AuthenticatedSessionController.php` | Login (regenera a sessão) e logout (invalida a sessão e o token CSRF). |
+| `app/Http/Controllers/Auth/RegisteredUserController.php` | Cria o utilizador **sempre como cliente** e inicia a sessão. |
+| `app/Http/Controllers/Auth/PasswordResetLinkController.php` | Envia o email com a ligação (token em `password_reset_tokens`). |
+| `app/Http/Controllers/Auth/NewPasswordController.php` | Valida o token e grava a nova palavra-passe. |
+| `app/Http/Requests/Auth/LoginRequest.php` | Valida e tenta o login; bloqueia ao fim de 5 tentativas erradas (por email + IP). |
+| `app/Http/Requests/Auth/RegisterRequest.php` | Nome, email único, morada, telefone (9 dígitos), NIF (9 dígitos, único), palavra-passe confirmada. |
+| `app/Http/Middleware/EnsureUserHasRole.php` (`role`) | `role:admin` → 403 para quem não tem o papel. Aceita vários: `role:admin,cliente`. |
+| `app/Http/Middleware/EnsureProfileIsCompleted.php` (`profile.completed`) | Sem morada/telefone/NIF → volta à página inicial com uma mensagem de erro. |
+| `bootstrap/app.php` | Regista os nomes curtos `role` e `profile.completed`. |
+| `resources/views/auth/*.blade.php` | `login`, `register`, `forgot-password`, `reset-password` (Bootstrap). |
+| `resources/views/layouts/app.blade.php` | Navbar: "Entrar"/"Registar" ou nome + "Sair"; "Administração" só para o admin. |
+
+**Decisões e porquê:**
+- **O papel não vem do formulário:** o controller junta `role_id` de `cliente` depois da validação, por isso mesmo
+  que alguém envie `role_id` à mão não consegue ficar admin (há um teste para isto).
+- **O registo pede logo morada, telefone e NIF** porque o RF03 diz que são guardados no registo.
+  O `profile.completed` fica para utilizadores criados pelo admin (A4) sem esses dados.
+- **`profile.completed` manda para a página inicial** por agora; quando existir o formulário do perfil (A3),
+  passa a mandar para lá.
+- **Depois de entrar vai para a página inicial** (o dashboard só aparece no A6).
+- **Segurança:** palavra-passe com hash bcrypt (cast `hashed`), sessão regenerada no login, limite de tentativas,
+  `@csrf` em todos os formulários e logout por `POST`.
+
+### Testes (`tests/Feature/Auth/`)
+| Ficheiro | Testes |
+|---|---|
+| `AuthenticationTest.php` | página de login, entrar, palavra-passe errada, sair, navbar conforme o papel |
+| `RegistrationTest.php` | página de registo, regista como cliente com perfil completo, não dá para escolher o papel, registo inválido não cria nada |
+| `PasswordResetTest.php` | página do pedido, envio do email, página da nova palavra-passe, mudar com token válido |
+| `RoleMiddlewareTest.php` | visitante → login, admin entra, cliente → 403, perfil incompleto → página inicial com erro |
+
+17 testes, escritos primeiro, vistos a falhar e depois a passar. Na suite passámos de 51 para 16 falhas; as 16 que
+faltam são todas do Elemento C (`Machine::rentals()`, `Rental`, `availableBetween()`), que ainda não está na `main`.
+
+### Commit do A2 (sugerido)
+`feat: autenticação com Laravel Breeze (Blade) e middlewares role e profile.completed`
+
+### Como explicar na defesa (resumo)
+> "Usámos o Laravel Breeze para o login, o registo e a recuperação da palavra-passe, mas só os controllers e as rotas,
+> porque o instalador trocava o Bootstrap por Tailwind. Quem se regista é sempre cliente: o papel é posto no
+> controller, nunca vem do formulário. As áreas reservadas usam dois middlewares meus: `role:admin` dá 403 a quem
+> não é admin, e `profile.completed` obriga a ter morada, telefone e NIF."

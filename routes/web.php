@@ -15,6 +15,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // --- Tomas Couto: autenticação, perfil, utilizadores, dashboard ---
 
+// Entrar, sair, registar e recuperar a palavra-passe (Laravel Breeze)
+require __DIR__.'/auth.php';
+
 // --- Miguel Matos catálogo, máquinas, categorias, modelos, localizações, manutenções ---
 
 // Catálogo público (RF08, RF09): não precisa de login
