@@ -28,8 +28,8 @@ class AuthenticatedSessionController extends Controller
         // Novo id de sessão depois do login (evita "session fixation")
         $request->session()->regenerate();
 
-        // Volta à página que tentou abrir antes do login, ou à página inicial
-        return redirect()->intended(route('home'));
+        // Volta à página que tentou abrir antes do login, ou ao dashboard
+        return redirect()->intended(route('dashboard'));
     }
 
     // Termina a sessão

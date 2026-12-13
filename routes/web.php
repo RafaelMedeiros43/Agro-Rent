@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RentalController as AdminRentalController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MyPaymentsController;
 use App\Http\Controllers\MyRentalsController;
@@ -33,8 +34,10 @@ Route::middleware('auth')->group(function () {
     Route::put('/perfil/palavra-passe', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });
 
-// Página "Token da API" (RF21): gerar e revogar o token para usar a API
+// Dashboard (RF20) e página "Token da API" (RF21)
 Route::middleware(['auth', 'profile.completed'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
     Route::get('/token-api', [ApiTokenController::class, 'show'])->name('api-token.show');
     Route::post('/token-api', [ApiTokenController::class, 'store'])->name('api-token.store');
     Route::delete('/token-api', [ApiTokenController::class, 'destroy'])->name('api-token.destroy');

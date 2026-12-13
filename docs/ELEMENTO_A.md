@@ -14,7 +14,7 @@ Atualizado no fim de cada passo. Serve para rever o trabalho e preparar a defesa
 | A3 — Perfil | ✅ Feito |
 | A4 — CRUD admin de utilizadores | ⏳ Por fazer |
 | A5 — Base da API (Sanctum), API `users` e página "Token da API" | ✅ Feito |
-| A6 — Dashboard | ⏳ Por fazer |
+| A6 — Dashboard | ✅ Feito |
 | A7 — README e segurança | ⏳ Por fazer |
 
 ---
@@ -272,3 +272,67 @@ Elemento C (`Machine::rentals()`, `Rental`, `availableBetween()`).
 > "O perfil mexe sempre no utilizador autenticado, sem id na URL, por isso ninguém consegue editar o perfil de outro.
 > O papel não está no Form Request, logo não se muda aqui. Quem tem o perfil incompleto é mandado pelo middleware
 > `profile.completed` para o formulário e, depois de gravar, volta à página que queria abrir."
+
+---
+
+## Merge da `main` (antes do A6)
+
+O A6 precisa do `Rental` e do `Payment` do C, que já estavam na `main`. Juntámos a `main` ao `feat/utilizadores`
+(commit de merge feito pelo Tomás). Conflitos resolvidos:
+
+| Ficheiro | Resolução |
+|---|---|
+| `app/Models/User.php` | O `User` do A (`role()`, `isAdmin()`, `hasCompletedProfile()`, `HasApiTokens`) + `rentals()` do C |
+| `bootstrap/app.php` | O do A (aliases dos middlewares, erros JSON da API) |
+| `routes/web.php` | Rotas do A + rotas do B e do C |
+| `routes/api.php` | Estrutura do A com `auth:sanctum` + rotas do B e do C (antes `auth:api` do Auth0) |
+| `resources/views/layouts/app.blade.php` | Navbar nova do tema (Miguel), com "Sair" por `POST` + `@csrf` e link para `api-token.show` |
+| `resources/views/profile/show.blade.php`, `edit.blade.php` | As do A3 |
+
+- Testes da API do B e do C: `actingAs($user, 'api')` → `actingAs($user, 'sanctum')` (só isso).
+- Retiradas `profile/complete`, `profile/api-token`, `profile/_fields` (eram do fluxo Auth0 e não eram usadas).
+- Ficaram as views `dashboard/*` (usadas no A6) e `admin/users/*` (para o A4), feitas pelo Miguel.
+- Depois do merge: 262 testes, 0 falhas.
+
+---
+
+## A6 — Dashboard
+
+**Objetivo (RF20):** para o admin, máquinas por estado, alugueres ativos e pendentes, devoluções em atraso,
+máquinas mais alugadas e receita; para o cliente, os seus alugueres ativos, pendentes e passados.
+
+### Ficheiros
+| Ficheiro | O que faz |
+|---|---|
+| `app/Services/DashboardStats.php` | Um método por número: `machinesByStatus`, `activeRentalsCount`, `pendingRentalsCount`, `overdueRentals`, `topMachines`, `revenue`, `revenueByMonth`, `forClient`. |
+| `app/Http/Controllers/DashboardController.php` | `index`: admin → `dashboard.admin` com os números; cliente → `dashboard.cliente` com `forClient()`. |
+| `routes/web.php` | `GET /dashboard` (`dashboard`) com `auth` e `profile.completed`. |
+| `AuthenticatedSessionController` | Depois do login vai para o dashboard (era a página inicial). |
+| `resources/views/dashboard/*` | Feitas pelo Miguel no tema; não mudaram. Gráficos Chart.js: doughnut (máquinas por estado) e barras (receita por mês). |
+
+**Decisões e porquê:**
+- **"Alugueres ativos"** = estado `ativo` (máquina levantada e ainda não devolvida).
+- **Devoluções em atraso** = `ativo` com `max_date_return` antes de hoje.
+- **Máquinas mais alugadas** contam só `aprovado`, `ativo` e `devolvido`: um pedido rejeitado, cancelado ou ainda
+  pendente não é um aluguer. Top 5, só máquinas com pelo menos um aluguer.
+- **Receita** = soma dos pagamentos `pago`. **Receita por mês**: últimos 12 meses, sempre com os 12 meses (0 nos meses
+  sem pagamentos), agrupada em PHP porque a função de datas do SQL é diferente no MySQL e no SQLite dos testes.
+- **Poucas queries:** `machinesByStatus` é um só `GROUP BY`; `topMachines` usa `withCount`; os alugueres do cliente
+  vêm numa só query e são separados em PHP; as relações usadas nas tabelas vêm com `with()` (sem N+1).
+
+### Testes
+| Ficheiro | Testes |
+|---|---|
+| `tests/Unit/Services/DashboardStatsTest.php` | máquinas por estado (com 0), ativos e pendentes, atrasados, mais alugadas (só as que aconteceram), receita só dos pagos, receita dos últimos 12 meses, `forClient` separa e só traz os do cliente |
+| `tests/Feature/Web/DashboardTest.php` | visitante → login, admin vê o resumo e os atrasados, cliente vê só os seus, perfil incompleto → perfil, dashboard vazio abre sem erros |
+| `tests/Feature/Auth/AuthenticationTest.php` | o login passou a ir para o dashboard |
+
+12 testes novos, escritos primeiro, vistos a falhar e depois a passar. Suite completa: 274 testes, 0 falhas.
+
+### Commit do A6 (sugerido)
+`feat: dashboard do admin e do cliente (DashboardStats)`
+
+### Como explicar na defesa (resumo)
+> "Os números do dashboard estão todos no serviço `DashboardStats`, um método por pergunta, testados com o tempo fixo.
+> O controller só escolhe a view conforme o papel. Contamos como alugadas só as máquinas com alugueres aprovados,
+> ativos ou devolvidos, e a receita é a soma dos pagamentos pagos. As views e os gráficos Chart.js são do tema."
