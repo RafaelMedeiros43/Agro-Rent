@@ -20,13 +20,7 @@ class UserController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $users = User::with('role')
-            ->when($request->query('search'), function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('nif', $search);
-                });
-            })
+            ->search($request->query('search'))
             ->orderBy('name')
             ->paginate(15);
 

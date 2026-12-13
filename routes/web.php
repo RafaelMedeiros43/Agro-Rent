@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\MachineController;
 use App\Http\Controllers\Admin\MaintenanceLogController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RentalController as AdminRentalController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
@@ -52,6 +53,10 @@ Route::get('/maquinas/{machine}', [CatalogController::class, 'show'])->name('cat
 // Administração do catálogo (RF06): só o admin (middlewares do Elemento A)
 // URLs em pt (/admin/categorias), nomes em inglês (admin.categories.index)
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'profile.completed', 'role:admin'])->group(function () {
+    // Utilizadores (RF04, Elemento A): /admin/utilizadores
+    Route::resource('utilizadores', AdminUserController::class)
+        ->names('users')->parameters(['utilizadores' => 'user']);
+
     Route::resource('categorias', CategoryController::class)
         ->except('show')->names('categories')->parameters(['categorias' => 'category']);
     Route::resource('localizacoes', LocationController::class)

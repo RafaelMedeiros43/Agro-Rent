@@ -104,6 +104,18 @@ class UserApiTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors(['email', 'nif']);
     }
 
+    public function test_nao_remove_utilizador_com_alugueres(): void
+    {
+        $user = User::factory()->create();
+        \App\Models\Rental::factory()->for($user)->create();
+
+        $this->deleteJson("/api/v1/users/{$user->id}")
+            ->assertStatus(422)
+            ->assertExactJson(['message' => 'Não é possível remover: o utilizador tem alugueres.']);
+
+        $this->assertModelExists($user);
+    }
+
     public function test_admin_remove_utilizador_e_os_seus_tokens(): void
     {
         $user = User::factory()->create();

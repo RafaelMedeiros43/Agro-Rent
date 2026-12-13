@@ -12,7 +12,7 @@ Atualizado no fim de cada passo. Serve para rever o trabalho e preparar a defesa
 | A1 — Tabelas, models, factory e seeders | ✅ Feito |
 | A2 — Laravel Breeze (Blade) e middlewares `role` / `profile.completed` | ✅ Feito |
 | A3 — Perfil | ✅ Feito |
-| A4 — CRUD admin de utilizadores | ⏳ Por fazer |
+| A4 — CRUD admin de utilizadores | ✅ Feito |
 | A5 — Base da API (Sanctum), API `users` e página "Token da API" | ✅ Feito |
 | A6 — Dashboard | ✅ Feito |
 | A7 — README e segurança | ⏳ Por fazer |
@@ -336,3 +336,44 @@ máquinas mais alugadas e receita; para o cliente, os seus alugueres ativos, pen
 > "Os números do dashboard estão todos no serviço `DashboardStats`, um método por pergunta, testados com o tempo fixo.
 > O controller só escolhe a view conforme o papel. Contamos como alugadas só as máquinas com alugueres aprovados,
 > ativos ou devolvidos, e a receita é a soma dos pagamentos pagos. As views e os gráficos Chart.js são do tema."
+
+---
+
+## A4 — CRUD admin de utilizadores
+
+**Objetivo (RF04):** o admin cria, consulta, atualiza e remove utilizadores e atribui-lhes papéis.
+
+### Ficheiros
+| Ficheiro | O que faz |
+|---|---|
+| `routes/web.php` | `Route::resource('utilizadores', ...)` no grupo admin: `/admin/utilizadores` (nomes `admin.users.*`). |
+| `app/Http/Controllers/Admin/UserController.php` | `index` (pesquisa + paginação), `create`, `store`, `show` (com os alugueres), `edit`, `update` (palavra-passe vazia = fica a mesma), `destroy` (via `UserService`; erro → `back()->with('error')`). |
+| `app/Models/User.php` | `scopeSearch($term)`: nome ou email parecidos, ou NIF exato. Usado pela web e pela API (antes estava repetido no controller da API). |
+| `app/Services/UserService.php` | `delete()` passa a recusar quem tem alugueres: "Não é possível remover: o utilizador tem alugueres." (saiu o `shortcut` do A5). |
+| `app/Http/Controllers/Api/V1/UserController.php` | Usa o `scopeSearch`; o `DELETE` de quem tem alugueres dá 422. |
+| `resources/views/admin/users/*` | Feitas pelo Miguel; adaptadas ao Breeze: saiu tudo o que era do Auth0 (coluna "Auth0", "recebe um email do Auth0", "email não pode ser alterado"); entrou a palavra-passe (inicial ao criar, opcional ao editar); a lista mostra se o perfil está completo. |
+
+**Decisões e porquê:**
+- **Mesmo `UserRequest` e mesmo `UserService` da API:** a web e a API validam e aplicam as regras da mesma forma.
+- **Palavra-passe inicial definida pelo admin** (sem Auth0 não há email de convite); o utilizador pode mudá-la no perfil (A3).
+- **Morada, telefone e NIF opcionais ao criar:** se ficarem vazios, o `profile.completed` pede-os ao utilizador quando entrar.
+- **Remover:** nunca a própria conta, nunca quem tem alugueres (os pagamentos e o histórico têm de ficar). A FK
+  `restrictOnDelete` também o impede, mas o serviço verifica antes para mostrar uma mensagem em pt em vez de um erro 500
+  (caso crítico 5).
+- O link "Utilizadores" já estava no menu de administração do tema (aparece porque a rota passou a existir).
+
+### Testes
+| Ficheiro | Testes |
+|---|---|
+| `tests/Feature/Admin/UserCrudTest.php` | cliente → 403, listar e pesquisar, criar com palavra-passe inicial, dados inválidos não gravam, ver com alugueres, mudar o papel sem mudar a palavra-passe, definir nova palavra-passe, remover, não remover a própria conta, não remover quem tem alugueres (sem 500), link no menu |
+| `tests/Feature/Api/UserApiTest.php` | + `DELETE` de quem tem alugueres → 422 |
+
+12 testes novos, escritos primeiro, vistos a falhar e depois a passar. Suite completa: 286 testes, 0 falhas.
+
+### Commit do A4 (sugerido)
+`feat: CRUD admin de utilizadores (RF04)`
+
+### Como explicar na defesa (resumo)
+> "O CRUD de utilizadores usa o mesmo Form Request e o mesmo Service que a API. As regras de remoção estão no
+> `UserService`: o admin não se pode remover a si próprio nem remover quem tem alugueres; o controller apanha a
+> `BusinessRuleException` e mostra a mensagem, por isso nunca aparece um erro 500."

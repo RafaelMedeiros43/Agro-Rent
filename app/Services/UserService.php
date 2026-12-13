@@ -18,7 +18,10 @@ class UserService
             throw new BusinessRuleException('Não pode remover a sua própria conta.');
         }
 
-        // shortcut: ainda não recusa quem tem alugueres; juntar a verificação quando o C trouxer User::rentals()
+        // Os alugueres têm de ficar (pagamentos, histórico); a FK também o impede, mas assim a mensagem é clara
+        if ($user->rentals()->exists()) {
+            throw new BusinessRuleException('Não é possível remover: o utilizador tem alugueres.');
+        }
 
         DB::transaction(function () use ($user) {
             $user->tokens()->delete();

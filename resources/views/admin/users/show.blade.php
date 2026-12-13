@@ -13,7 +13,7 @@
         <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-primary">Editar</a>
         @if ($user->isNot(auth()->user()))
             <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                  onsubmit="return confirm('Remover este utilizador (também no Auth0)?')">
+                  onsubmit="return confirm('Remover este utilizador?')">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-outline-danger">Remover</button>
@@ -34,9 +34,7 @@
                         <dt>Telefone</dt>
                         <dd>{{ $user->phone ?: '—' }}</dd>
                         <dt>NIF</dt>
-                        <dd>{{ $user->nif ?: '—' }}</dd>
-                        <dt>Conta Auth0</dt>
-                        <dd class="mb-0">{{ $user->auth0_id ? 'Ligada' : 'Ainda não entrou na aplicação' }}</dd>
+                        <dd class="mb-0">{{ $user->nif ?: '—' }}</dd>
                     </dl>
                 </div>
             </div>

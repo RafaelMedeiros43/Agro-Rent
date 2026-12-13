@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -58,6 +59,18 @@ class User extends Authenticatable
     public function hasCompletedProfile(): bool
     {
         return filled($this->address) && filled($this->phone) && filled($this->nif);
+    }
+
+    // Pesquisa do admin (web e API): nome ou email parecidos, ou NIF exato. Sem texto, não filtra.
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        return $query->when($term, function ($query, $term) {
+            $query->where(function ($q) use ($term) {
+                $q->where('name', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%")
+                    ->orWhere('nif', $term);
+            });
+        });
     }
 
     // Alugueres feitos por este utilizador (Elemento C)
