@@ -11,9 +11,9 @@ Atualizado no fim de cada passo. Serve para rever o trabalho e preparar a defesa
 |---|---|
 | A1 — Tabelas, models, factory e seeders | ✅ Feito |
 | A2 — Laravel Breeze (Blade) e middlewares `role` / `profile.completed` | ✅ Feito |
-| A3 — Perfil e página "Token da API" | ⏳ Por fazer |
+| A3 — Perfil | ⏳ Por fazer |
 | A4 — CRUD admin de utilizadores | ⏳ Por fazer |
-| A5 — Base da API (Sanctum) e API `users` | ⏳ Por fazer |
+| A5 — Base da API (Sanctum), API `users` e página "Token da API" | ✅ Feito |
 | A6 — Dashboard | ⏳ Por fazer |
 | A7 — README e segurança | ⏳ Por fazer |
 
@@ -168,3 +168,64 @@ faltam são todas do Elemento C (`Machine::rentals()`, `Rental`, `availableBetwe
 > porque o instalador trocava o Bootstrap por Tailwind. Quem se regista é sempre cliente: o papel é posto no
 > controller, nunca vem do formulário. As áreas reservadas usam dois middlewares meus: `role:admin` dá 403 a quem
 > não é admin, e `profile.completed` obriga a ter morada, telefone e NIF."
+
+---
+
+## A5 — Base da API (Sanctum), API `users` e página "Token da API"
+
+**Objetivo:** a API REST do RF21 em `/api/v1/...`, autenticada com token, com erros sempre em JSON.
+Vem antes do A3 porque o B e o C precisam desta base para as APIs deles.
+
+### Como se usa a API
+1. O utilizador entra no site e abre **"Token da API"** (navbar) → "Gerar token". O token aparece **uma só vez**.
+2. Em cada pedido à API envia o cabeçalho `Authorization: Bearer <token>`.
+3. `GET /api/v1/me` devolve o dono do token (serve para testar se o token funciona).
+
+### Ficheiros
+| Ficheiro | O que faz |
+|---|---|
+| `php artisan install:api` | Instalou o **Laravel Sanctum**, criou `routes/api.php`, `config/sanctum.php` e a migration dos tokens; ligou `api:` em `bootstrap/app.php`. |
+| `database/migrations/2026_12_08_000003_create_personal_access_tokens_table.php` | Tabela dos tokens (renomeada para a data do A; os tokens são guardados com hash SHA-256). |
+| `app/Models/User.php` | Trait `HasApiTokens` (`createToken()`, `tokens()`). |
+| `routes/api.php` | Grupo `prefix('v1')`, nomes `api.v1.*`, `auth:sanctum`; `GET me`; `apiResource('users')` com `role:admin`. Zonas marcadas para o B e o C. |
+| `bootstrap/app.php` (`withExceptions`) | Em `/api/*` responde sempre JSON: 401 `Não autenticado.`, 403 `Não tem permissão para esta operação.`, 404 `Recurso não encontrado.`, 422 de validação (`message` + `errors`) e 422 `{"message"}` para `BusinessRuleException`. |
+| `app/Http/Controllers/Api/V1/MeController.php` | `GET /api/v1/me`. |
+| `app/Http/Controllers/Api/V1/UserController.php` | `index` (paginado, `?search=` no nome, email ou NIF), `store` (201), `show`, `update` (palavra-passe vazia = fica a mesma), `destroy` (204). |
+| `app/Http/Requests/Admin/UserRequest.php` | Validação do admin; vai ser reutilizado no CRUD da web (A4). Email e NIF únicos, ignorando o próprio ao editar. |
+| `app/Http/Resources/UserResource.php` | JSON do utilizador: `id`, `name`, `email`, `address`, `phone`, `nif`, `role`, `created_at`. **Nunca** a palavra-passe. |
+| `app/Services/UserService.php` | `delete()`: não deixa o admin apagar a própria conta (`BusinessRuleException`); apaga os tokens e o utilizador numa transação. |
+| `app/Http/Controllers/ApiTokenController.php` + `resources/views/api-token/show.blade.php` | Página "Token da API": gerar (apaga o anterior), revogar, ver quando foi criado e usado pela última vez. |
+| `routes/web.php`, `layouts/app.blade.php` | Rotas `/token-api` (`api-token.show/store/destroy`, com `auth` e `profile.completed`) e link na navbar. |
+
+**Decisões e porquê:**
+- **Sanctum** em vez de JWT: vem com o Laravel (`install:api`), guarda os tokens na base de dados com hash e
+  permite revogá-los. O token é gerado na página do site, por isso a API não precisa de rota de login.
+- **Um token por utilizador:** gerar outro apaga o anterior, e há o botão "Revogar". Menos tokens esquecidos a funcionar.
+- **Erros JSON só em `/api/*`:** a web continua a mostrar páginas e mensagens flash.
+- **Sem `profile.completed` na API:** esse middleware faz redirect para uma página, o que não faz sentido em JSON.
+- **Remover utilizador:** ainda não recusa quem tem alugueres (fica marcado com `shortcut:` no `UserService`);
+  junta-se quando o C trouxer `User::rentals()`.
+
+### Testes
+| Ficheiro | Testes |
+|---|---|
+| `tests/Feature/Api/ApiBaseTest.php` | `test_unauthenticated_request_returns_401_json`, token verdadeiro dá acesso, token inválido → 401, cliente em rota de admin → 403, inexistente → 404, `test_validation_error_returns_422_with_errors`, regra de negócio → 422 |
+| `tests/Feature/Api/UserApiTest.php` | listar paginado sem palavra-passe, pesquisar, criar (201), ver, atualizar e mudar papel sem mudar a palavra-passe, email/NIF repetidos → 422, remover com os tokens (204) |
+| `tests/Feature/Web/ApiTokenTest.php` | visitante → login, página sem token, gerar mostra uma vez e funciona na API, gerar outra vez invalida o antigo, revogar, link na navbar |
+
+20 testes, escritos primeiro, vistos a falhar e depois a passar. A suite continua com as mesmas 16 falhas do
+Elemento C (`Machine::rentals()`, `Rental`, `availableBetween()`).
+
+### Para o B e o C
+- Rotas da API deles dentro do grupo de `routes/api.php`, na sua zona (já tem `auth:sanctum`); admin com `->middleware('role:admin')`.
+- Nos testes: `Sanctum::actingAs($user);` (em vez de `actingAs($user, 'api')`).
+- Erros de regra de negócio: basta lançar `BusinessRuleException`; o 422 JSON é automático.
+
+### Commit do A5 (sugerido)
+`feat: base da API com Sanctum, API users e página do token`
+
+### Como explicar na defesa (resumo)
+> "A API usa o Laravel Sanctum. O utilizador gera o token numa página do site e envia-o como Bearer; o Sanctum
+> guarda só o hash do token, e gerar outro ou revogar invalida o antigo. Todos os erros da API saem em JSON com
+> mensagem em português, configurados num só sítio (`bootstrap/app.php`). A API de utilizadores é só para o admin
+> e usa um Form Request e um Service que o CRUD da web também vai usar."

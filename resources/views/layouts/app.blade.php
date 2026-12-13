@@ -31,6 +31,9 @@
                             </li>
                         @endif
                         <li class="nav-item">
+                            <a class="nav-link @if (request()->routeIs('api-token.*')) active @endif" href="{{ route('api-token.show') }}">Token da API</a>
+                        </li>
+                        <li class="nav-item">
                             <span class="navbar-text me-lg-3">{{ auth()->user()->name }}</span>
                         </li>
                         <li class="nav-item">

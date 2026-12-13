@@ -40,9 +40,9 @@ e incluí-lo nos ficheiros do commit sugerido.
 |---|---|
 | A1 | Migrations `roles`, `users` e `password_reset_tokens` (`2026_12_08_…`; com `password`, `email_verified_at`, `address`, `phone`, `nif char(9)`, `role_id`); `Role` (`ADMIN`, `CLIENTE`), `User` (`role()`, `isAdmin()`, `hasCompletedProfile()`); `UserFactory` (`admin()`, `cliente()`, `incompleteProfile()`); `RoleSeeder`, `UserSeeder` |
 | A2 | Laravel Breeze (Blade): login, registo (cria `cliente`), recuperar palavra-passe; middlewares `role` e `profile.completed` (RF01–RF03) |
-| A3 | Perfil: completar, ver, editar; página "Token da API"; navbar por papel (RF05) |
+| A3 | Perfil: completar, ver, editar; `profile.completed` passa a mandar para o perfil (RF05) |
 | A4 | CRUD admin de utilizadores (RF04) |
-| A5 | Base da API: `php artisan install:api` (Sanctum), `routes/api.php` (`v1`, `auth:sanctum`), erros JSON 401/403/404/422, API `users` (RF21) |
+| A5 | Base da API: `php artisan install:api` (Sanctum), `routes/api.php` (`v1`, `auth:sanctum`), erros JSON 401/403/404/422, API `users`, página "Token da API" (RF21) |
 | A6 | Dashboard: `DashboardStats`, `DashboardController`, views admin (Chart.js) e cliente (RF20) |
 | A7 | README, segurança (HTTPS, CSRF, XSS), `docs/api.http` (RNF01) |
 

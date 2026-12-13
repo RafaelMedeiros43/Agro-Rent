@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * Utilizador da plataforma (admin ou cliente). Entra com email e palavra-passe (Laravel Breeze).
@@ -14,7 +15,8 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    // HasApiTokens: tokens da API (Sanctum), gerados na página "Token da API"
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
         'role_id',

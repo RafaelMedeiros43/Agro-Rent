@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\Admin\EquipmentModelController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\MachineController;
@@ -17,6 +18,13 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Entrar, sair, registar e recuperar a palavra-passe (Laravel Breeze)
 require __DIR__.'/auth.php';
+
+// Página "Token da API" (RF21): gerar e revogar o token para usar a API
+Route::middleware(['auth', 'profile.completed'])->group(function () {
+    Route::get('/token-api', [ApiTokenController::class, 'show'])->name('api-token.show');
+    Route::post('/token-api', [ApiTokenController::class, 'store'])->name('api-token.store');
+    Route::delete('/token-api', [ApiTokenController::class, 'destroy'])->name('api-token.destroy');
+});
 
 // --- Miguel Matos catálogo, máquinas, categorias, modelos, localizações, manutenções ---
 
