@@ -11,7 +11,7 @@ Atualizado no fim de cada passo. Serve para rever o trabalho e preparar a defesa
 |---|---|
 | A1 — Tabelas, models, factory e seeders | ✅ Feito |
 | A2 — Laravel Breeze (Blade) e middlewares `role` / `profile.completed` | ✅ Feito |
-| A3 — Perfil | ⏳ Por fazer |
+| A3 — Perfil | ✅ Feito |
 | A4 — CRUD admin de utilizadores | ⏳ Por fazer |
 | A5 — Base da API (Sanctum), API `users` e página "Token da API" | ✅ Feito |
 | A6 — Dashboard | ⏳ Por fazer |
@@ -229,3 +229,46 @@ Elemento C (`Machine::rentals()`, `Rental`, `availableBetween()`).
 > guarda só o hash do token, e gerar outro ou revogar invalida o antigo. Todos os erros da API saem em JSON com
 > mensagem em português, configurados num só sítio (`bootstrap/app.php`). A API de utilizadores é só para o admin
 > e usa um Form Request e um Service que o CRUD da web também vai usar."
+
+---
+
+## A3 — Perfil
+
+**Objetivo:** o utilizador consulta e atualiza os seus próprios dados (RF05), e quem tem o perfil incompleto
+é mandado completá-lo.
+
+### Ficheiros
+| Ficheiro | O que faz |
+|---|---|
+| `routes/web.php` | `/perfil` (`profile.show`), `/perfil/editar` (`profile.edit`), `PUT /perfil` (`profile.update`), `PUT /perfil/palavra-passe` (`profile.password`). Só `auth`: **sem** `profile.completed`, porque é aqui que se completa o perfil (senão ficava em ciclo). |
+| `app/Http/Controllers/ProfileController.php` | `show`, `edit`, `update` (volta à página pedida com `redirect()->intended()`), `updatePassword`. Usa sempre `$request->user()`: não há id na URL, por isso ninguém mexe no perfil de outro. |
+| `app/Http/Requests/ProfileRequest.php` | Nome, email, morada, telefone (9 dígitos) e NIF (9 dígitos) obrigatórios; email e NIF únicos, ignorando os do próprio. Sem `role_id`. |
+| `app/Http/Requests/PasswordRequest.php` | Pede a palavra-passe atual (regra `current_password`) e a nova confirmada. |
+| `app/Http/Middleware/EnsureProfileIsCompleted.php` | Agora faz `redirect()->guest(route('profile.edit'))`: guarda a página pedida para voltar lá depois de gravar. |
+| `app/Models/Role.php` | `label()`: "Administrador" ou "Cliente" para mostrar nas páginas. |
+| `resources/views/profile/show.blade.php`, `edit.blade.php` | Ver os dados; editar (com aviso "Complete o seu perfil" quando faltam dados) e mudar a palavra-passe. |
+| `resources/views/layouts/app.blade.php` | O nome do utilizador na navbar passa a ser o link para o perfil. |
+
+**Decisões e porquê:**
+- **O papel não se muda no perfil:** não está no `ProfileRequest`, por isso um `role_id` enviado à mão é ignorado
+  (há um teste). Só o admin muda papéis (A4 / API `users`).
+- **Pedir a palavra-passe atual** para a mudar: quem encontrar uma sessão aberta não consegue ficar com a conta.
+- **O aviso de perfil incompleto está na página de edição** e não numa mensagem flash: assim aparece sempre que
+  faltam dados, mesmo que a página seja recarregada, e não aparece duas vezes.
+- **Depois de completar o perfil volta à página que tinha pedido** (`guest()` no middleware + `intended()` no controller).
+
+### Testes
+| Ficheiro | Testes |
+|---|---|
+| `tests/Feature/Web/ProfileTest.php` | visitante → login, ver os dados, atualizar, manter o próprio email/NIF, não mudar o papel, dados inválidos não gravam, perfil incompleto → formulário → volta à página pedida, mudar a palavra-passe, palavra-passe atual errada, link na navbar |
+| `tests/Feature/Auth/RoleMiddlewareTest.php` | o teste do perfil incompleto passou a esperar o redirect para `profile.edit` |
+
+10 testes novos, escritos primeiro, vistos a falhar e depois a passar. A suite continua com as mesmas 16 falhas do C.
+
+### Commit do A3 (sugerido)
+`feat: perfil do utilizador (ver, editar, completar, mudar palavra-passe)`
+
+### Como explicar na defesa (resumo)
+> "O perfil mexe sempre no utilizador autenticado, sem id na URL, por isso ninguém consegue editar o perfil de outro.
+> O papel não está no Form Request, logo não se muda aqui. Quem tem o perfil incompleto é mandado pelo middleware
+> `profile.completed` para o formulário e, depois de gravar, volta à página que queria abrir."

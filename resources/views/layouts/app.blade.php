@@ -34,7 +34,7 @@
                             <a class="nav-link @if (request()->routeIs('api-token.*')) active @endif" href="{{ route('api-token.show') }}">Token da API</a>
                         </li>
                         <li class="nav-item">
-                            <span class="navbar-text me-lg-3">{{ auth()->user()->name }}</span>
+                            <a class="nav-link @if (request()->routeIs('profile.*')) active @endif" href="{{ route('profile.show') }}">{{ auth()->user()->name }}</a>
                         </li>
                         <li class="nav-item">
                             <form method="POST" action="{{ route('logout') }}">

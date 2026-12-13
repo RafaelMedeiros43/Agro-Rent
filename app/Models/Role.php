@@ -19,6 +19,12 @@ class Role extends Model
         'description',
     ];
 
+    // Nome para mostrar nas páginas
+    public function label(): string
+    {
+        return $this->name === self::ADMIN ? 'Administrador' : 'Cliente';
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);

@@ -8,15 +8,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Obriga a ter morada, telefone e NIF preenchidos antes de usar a área reservada.
+ * Quem não tem vai para o formulário do perfil e, depois de gravar, volta à página que pediu.
  */
 class EnsureProfileIsCompleted
 {
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user() && ! $request->user()->hasCompletedProfile()) {
-            // shortcut: volta à página inicial; no A3 passa a ir para o formulário do perfil
-            return redirect()->route('home')
-                ->with('error', 'Complete o seu perfil (morada, telefone e NIF) antes de continuar.');
+            // guest(): guarda a página pedida, para o ProfileController@update voltar lá com intended()
+            return redirect()->guest(route('profile.edit'));
         }
 
         return $next($request);

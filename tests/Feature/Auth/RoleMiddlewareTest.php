@@ -44,7 +44,6 @@ class RoleMiddlewareTest extends TestCase
     {
         $this->actingAs(User::factory()->admin()->incompleteProfile()->create())
             ->get('/_teste/admin')
-            ->assertRedirect(route('home'))
-            ->assertSessionHas('error');
+            ->assertRedirect(route('profile.edit'));
     }
 }
