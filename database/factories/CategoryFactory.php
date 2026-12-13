@@ -16,6 +16,13 @@ class CategoryFactory extends Factory
             // O tipo é único na BD, por isso junta-se um número
             'type' => 'Categoria '.fake()->unique()->numberBetween(1, 99999),
             'description' => fake()->sentence(),
+            'is_accessory' => false,
         ];
+    }
+
+    // Uso: Category::factory()->accessory()->create()
+    public function accessory(): static
+    {
+        return $this->state(fn () => ['is_accessory' => true]);
     }
 }

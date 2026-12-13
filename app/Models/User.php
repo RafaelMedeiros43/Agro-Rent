@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -57,5 +58,11 @@ class User extends Authenticatable
     public function hasCompletedProfile(): bool
     {
         return filled($this->address) && filled($this->phone) && filled($this->nif);
+    }
+
+    // Alugueres feitos por este utilizador (Elemento C)
+    public function rentals(): HasMany
+    {
+        return $this->hasMany(Rental::class);
     }
 }

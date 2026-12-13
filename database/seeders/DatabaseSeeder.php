@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             CatalogSeeder::class,
             MachineSeeder::class,
+            RentalSeeder::class,
         ]);
     }
 }

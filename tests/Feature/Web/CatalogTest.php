@@ -73,6 +73,21 @@ class CatalogTest extends TestCase
         $this->assertSame([$trator->id], $this->idsOnPage($response));
     }
 
+    public function test_filter_by_group_machines_or_accessories(): void
+    {
+        $trator = Machine::factory()->for(EquipmentModel::factory()->for(Category::factory()))->create();
+        $reboque = Machine::factory()->for(EquipmentModel::factory()->for(Category::factory()->accessory()))->create();
+
+        $this->assertSame([$trator->id], $this->idsOnPage($this->get(route('catalog.index', ['group' => 'maquinas']))));
+        $this->assertSame([$reboque->id], $this->idsOnPage($this->get(route('catalog.index', ['group' => 'acessorios']))));
+        $this->get(route('catalog.index', ['group' => 'acessorios']))->assertSee('Acessórios e alfaias');
+    }
+
+    public function test_invalid_group_shows_error(): void
+    {
+        $this->get(route('catalog.index', ['group' => 'tudo']))->assertSessionHasErrors('group');
+    }
+
     public function test_filter_by_brand_and_model(): void
     {
         $model = EquipmentModel::factory()->create(['brand' => 'Kubota']);

@@ -6,8 +6,13 @@ use App\Http\Controllers\Admin\EquipmentModelController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\MachineController;
 use App\Http\Controllers\Admin\MaintenanceLogController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\RentalController as AdminRentalController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MyPaymentsController;
+use App\Http\Controllers\MyRentalsController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +65,33 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'profile.completed',
     Route::resource('maquinas.manutencoes', MaintenanceLogController::class)
         ->except(['index', 'show'])->names('machines.maintenance')
         ->parameters(['maquinas' => 'machine', 'manutencoes' => 'maintenance']);
+
+    Route::get('alugueres', [AdminRentalController::class, 'index'])->name('rentals.index');
+    Route::get('alugueres/{rental}', [AdminRentalController::class, 'show'])->name('rentals.show');
+    Route::get('alugueres/{rental}/editar', [AdminRentalController::class, 'edit'])->name('rentals.edit');
+    Route::put('alugueres/{rental}', [AdminRentalController::class, 'update'])->name('rentals.update');
+    Route::patch('alugueres/{rental}/aprovar', [AdminRentalController::class, 'approve'])->name('rentals.approve');
+    Route::patch('alugueres/{rental}/rejeitar', [AdminRentalController::class, 'reject'])->name('rentals.reject');
+    Route::patch('alugueres/{rental}/levantamento', [AdminRentalController::class, 'pickup'])->name('rentals.pickup');
+    Route::patch('alugueres/{rental}/devolucao', [AdminRentalController::class, 'registerReturn'])->name('rentals.return');
+    Route::delete('alugueres/{rental}', [AdminRentalController::class, 'destroy'])->name('rentals.destroy');
+
+    Route::get('pagamentos', [AdminPaymentController::class, 'index'])->name('payments.index');
+    Route::get('pagamentos/{payment}', [AdminPaymentController::class, 'show'])->name('payments.show');
+    Route::patch('pagamentos/{payment}/estado', [AdminPaymentController::class, 'updateStatus'])->name('payments.status');
 });
 
 // --- Rafael Medeiros: carrinho, alugueres, pagamentos ---
+Route::middleware(['auth', 'profile.completed', 'role:cliente'])->group(function () {
+    Route::get('/carrinho', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/carrinho', [CartController::class, 'add'])->name('cart.add');
+    Route::delete('/carrinho/{index}', [CartController::class, 'remove'])->whereNumber('index')->name('cart.remove');
+    Route::post('/carrinho/submeter', [CartController::class, 'submit'])->name('cart.submit');
+
+    Route::get('/alugueres', [MyRentalsController::class, 'index'])->name('rentals.index');
+    Route::get('/alugueres/{rental}', [MyRentalsController::class, 'show'])->name('rentals.show');
+    Route::patch('/alugueres/{rental}/cancelar', [MyRentalsController::class, 'cancel'])->name('rentals.cancel');
+
+    Route::get('/pagamentos', [MyPaymentsController::class, 'index'])->name('payments.index');
+    Route::get('/pagamentos/{payment}', [MyPaymentsController::class, 'show'])->name('payments.show');
+});

@@ -7,8 +7,6 @@ use App\Models\Category;
 use App\Models\EquipmentModel;
 use App\Models\Location;
 use App\Models\Machine;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -25,17 +23,8 @@ class CatalogController extends Controller
         $machines = Machine::query()
             // Carrega já o modelo, a categoria e a localização (evita uma query por máquina: N+1)
             ->with(['equipmentModel.category', 'location'])
-            ->when($filters['category_id'] ?? null, fn (Builder $q, $id) => $q->whereHas('equipmentModel', fn (Builder $m) => $m->where('category_id', $id)))
-            ->when($filters['brand'] ?? null, fn (Builder $q, $brand) => $q->whereHas('equipmentModel', fn (Builder $m) => $m->where('brand', $brand)))
-            ->when($filters['equipment_model_id'] ?? null, fn (Builder $q, $id) => $q->where('equipment_model_id', $id))
-            ->when($filters['location_id'] ?? null, fn (Builder $q, $id) => $q->where('location_id', $id))
-            ->when($filters['min_price'] ?? null, fn (Builder $q, $min) => $q->where('daily_price', '>=', $min))
-            ->when($filters['max_price'] ?? null, fn (Builder $q, $max) => $q->where('daily_price', '<=', $max))
-            // Com datas, só as máquinas livres nesse período (mesma regra do AvailabilityService, do Elemento C)
-            ->when(isset($filters['start_date'], $filters['end_date']), fn (Builder $q) => $q->availableBetween(
-                Carbon::parse($filters['start_date']),
-                Carbon::parse($filters['end_date'])
-            ))
+            // Filtros (Machine::scopeFilter, partilhado com a API)
+            ->filter($filters)
             ->orderBy('id')
             ->paginate(12)
             ->withQueryString(); // os links das páginas mantêm os filtros
@@ -46,7 +35,11 @@ class CatalogController extends Controller
         return view('catalog.index', [
             'machines' => $machines,
             'filters' => $filters,
-            'categories' => Category::orderBy('type')->get(),
+            // Em "Máquinas" ou "Acessórios", o filtro de categoria só mostra as categorias desse grupo
+            'categories' => Category::query()
+                ->when($filters['group'] ?? null, fn ($q, $group) => $q->where('is_accessory', $group === 'acessorios'))
+                ->orderBy('type')
+                ->get(),
             'brands' => $equipmentModels->pluck('brand')->unique()->values(),
             'equipmentModels' => $equipmentModels,
             'locations' => Location::orderBy('name')->get(),

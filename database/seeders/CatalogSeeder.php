@@ -77,10 +77,16 @@ class CatalogSeeder extends Seeder
         'Ponta Delgada', 'Ribeira Grande', 'Lagoa', 'Angra do Heroísmo', 'Horta', 'Vila do Porto',
     ];
 
+    // Categorias que são acessórios/alfaias (rebocadas ou acopladas a um trator); as outras são máquinas
+    public const ACCESSORIES = ['Pulverizadores', 'Enfardadeiras', 'Reboques'];
+
     public function run(): void
     {
         foreach (self::CATALOG as $type => [$description, $brands]) {
-            $category = Category::firstOrCreate(['type' => $type], ['description' => $description]);
+            $category = Category::firstOrCreate(
+                ['type' => $type],
+                ['description' => $description, 'is_accessory' => in_array($type, self::ACCESSORIES, true)]
+            );
 
             foreach ($brands as $brand => $models) {
                 foreach ($models as $modelName) {

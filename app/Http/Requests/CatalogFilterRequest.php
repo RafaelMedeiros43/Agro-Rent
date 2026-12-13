@@ -22,6 +22,8 @@ class CatalogFilterRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // "maquinas" ou "acessorios" (botões da navbar); vazio = tudo
+            'group' => ['nullable', 'in:maquinas,acessorios'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'brand' => ['nullable', 'string', 'max:100'],
             'equipment_model_id' => ['nullable', 'integer', 'exists:equipment_models,id'],
@@ -38,6 +40,7 @@ class CatalogFilterRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'group' => 'tipo',
             'category_id' => 'categoria',
             'brand' => 'marca',
             'equipment_model_id' => 'modelo',

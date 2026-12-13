@@ -16,6 +16,7 @@
                 <thead>
                     <tr>
                         <th>Nome</th>
+                        <th>Tipo</th>
                         <th>Descrição</th>
                         <th class="text-end">Modelos</th>
                         <th class="text-end">Ações</th>
@@ -25,6 +26,7 @@
                     @foreach ($categories as $category)
                         <tr>
                             <td class="fw-semibold">{{ $category->type }}</td>
+                            <td><span class="badge {{ $category->is_accessory ? 'text-bg-warning' : 'text-bg-success' }}">{{ $category->is_accessory ? 'Acessório' : 'Máquina' }}</span></td>
                             <td class="text-muted small">{{ $category->description }}</td>
                             <td class="text-end">{{ $category->equipment_models_count }}</td>
                             <td class="text-end text-nowrap">

@@ -62,6 +62,19 @@ class CatalogCrudTest extends TestCase
         $this->assertSame('Tratores agrícolas', $category->fresh()->type);
     }
 
+    public function test_admin_marks_category_as_accessory_and_back(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('admin.categories.store'), ['type' => 'Reboques', 'is_accessory' => '1']);
+        $category = Category::firstWhere('type', 'Reboques');
+        $this->assertTrue($category->is_accessory);
+
+        // Checkbox desmarcada: o browser não envia o campo → volta a "Máquina"
+        $this->actingAs($this->admin)
+            ->put(route('admin.categories.update', $category), ['type' => 'Reboques']);
+        $this->assertFalse($category->fresh()->is_accessory);
+    }
+
     public function test_admin_can_delete_category(): void
     {
         $category = Category::factory()->create();
