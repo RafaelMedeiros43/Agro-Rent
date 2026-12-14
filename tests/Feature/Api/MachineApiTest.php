@@ -38,7 +38,7 @@ class MachineApiTest extends TestCase
     {
         Machine::factory()->count(15)->create(['daily_price' => 120]);
 
-        $this->actingAs(User::factory()->cliente()->create(), 'api')
+        $this->actingAs(User::factory()->cliente()->create(), 'sanctum')
             ->getJson('/api/v1/machines')
             ->assertOk()
             ->assertJsonCount(12, 'data')
@@ -56,7 +56,7 @@ class MachineApiTest extends TestCase
         Machine::factory()->for($horta)->create(['daily_price' => 500]);
         Machine::factory()->create(['daily_price' => 100]);
 
-        $this->actingAs(User::factory()->cliente()->create(), 'api')
+        $this->actingAs(User::factory()->cliente()->create(), 'sanctum')
             ->getJson("/api/v1/machines?location_id={$horta->id}&max_price=200")
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -69,7 +69,7 @@ class MachineApiTest extends TestCase
         $rented = Machine::factory()->create();
         Rental::factory()->for($rented)->status(RentalStatus::Ativo)->between('2027-01-01', '2027-01-05')->create();
 
-        $this->actingAs(User::factory()->cliente()->create(), 'api')
+        $this->actingAs(User::factory()->cliente()->create(), 'sanctum')
             ->getJson('/api/v1/machines?start_date=2027-01-03&end_date=2027-01-04')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -78,7 +78,7 @@ class MachineApiTest extends TestCase
 
     public function test_invalid_filters_return_422(): void
     {
-        $this->actingAs(User::factory()->cliente()->create(), 'api')
+        $this->actingAs(User::factory()->cliente()->create(), 'sanctum')
             ->getJson('/api/v1/machines?start_date=2027-01-10&end_date=2027-01-05')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('end_date');
@@ -88,7 +88,7 @@ class MachineApiTest extends TestCase
     {
         $machine = Machine::factory()->create();
 
-        $this->actingAs(User::factory()->cliente()->create(), 'api')
+        $this->actingAs(User::factory()->cliente()->create(), 'sanctum')
             ->getJson("/api/v1/machines/{$machine->id}")
             ->assertOk()
             ->assertJsonPath('data.license_plate', $machine->license_plate)
@@ -100,7 +100,7 @@ class MachineApiTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         // Criar: multipart/form-data com photos[] (como o formulário web)
-        $response = $this->actingAs($admin, 'api')->post('/api/v1/machines', [
+        $response = $this->actingAs($admin, 'sanctum')->post('/api/v1/machines', [
             'equipment_model_id' => EquipmentModel::factory()->create()->id,
             'location_id' => Location::factory()->create()->id,
             'license_plate' => 'AB-12-CD',
@@ -114,7 +114,7 @@ class MachineApiTest extends TestCase
         $this->assertCount(2, $machine->image_paths);
 
         // Alterar: muda o estado e remove uma fotografia
-        $this->actingAs($admin, 'api')->put("/api/v1/machines/{$machine->id}", [
+        $this->actingAs($admin, 'sanctum')->put("/api/v1/machines/{$machine->id}", [
             'equipment_model_id' => $machine->equipment_model_id,
             'location_id' => $machine->location_id,
             'license_plate' => 'AB-12-CD',
@@ -128,7 +128,7 @@ class MachineApiTest extends TestCase
 
         // Apagar: 204 e as fotografias desaparecem
         $paths = $machine->fresh()->image_paths;
-        $this->actingAs($admin, 'api')->deleteJson("/api/v1/machines/{$machine->id}")->assertNoContent();
+        $this->actingAs($admin, 'sanctum')->deleteJson("/api/v1/machines/{$machine->id}")->assertNoContent();
         $this->assertModelMissing($machine);
         foreach ($paths as $path) {
             Storage::disk('public')->assertMissing($path);
@@ -140,7 +140,7 @@ class MachineApiTest extends TestCase
         $machine = Machine::factory()->create();
         Rental::factory()->for($machine)->status(RentalStatus::Devolvido)->between('2026-11-01', '2026-11-02')->create();
 
-        $this->actingAs(User::factory()->admin()->create(), 'api')
+        $this->actingAs(User::factory()->admin()->create(), 'sanctum')
             ->deleteJson("/api/v1/machines/{$machine->id}")
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Não é possível remover: existem registos associados.');
@@ -151,8 +151,8 @@ class MachineApiTest extends TestCase
         $machine = Machine::factory()->status(MachineStatus::Disponivel)->create();
         $cliente = User::factory()->cliente()->create();
 
-        $this->actingAs($cliente, 'api')->postJson('/api/v1/machines', [])->assertForbidden();
-        $this->actingAs($cliente, 'api')->deleteJson("/api/v1/machines/{$machine->id}")->assertForbidden();
+        $this->actingAs($cliente, 'sanctum')->postJson('/api/v1/machines', [])->assertForbidden();
+        $this->actingAs($cliente, 'sanctum')->deleteJson("/api/v1/machines/{$machine->id}")->assertForbidden();
 
         $this->assertModelExists($machine);
     }

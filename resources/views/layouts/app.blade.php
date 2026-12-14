@@ -32,9 +32,9 @@
                 'admin.users.index' => 'Utilizadores',
             ],
         ];
-        // Registar: o Auth0 abre o ecrã de criar conta com screen_hint=signup (rota "register" do Elemento A)
-        $registerUrl = Route::has('register') ? route('register') : url('/login?screen_hint=signup');
-        $loginUrl = Route::has('login') ? route('login') : url('/login');
+        // Registar e Entrar: rotas do Laravel Breeze (Elemento A)
+        $registerUrl = route('register');
+        $loginUrl = route('login');
     @endphp
 
     {{-- Barra fina de informação --}}
@@ -120,12 +120,15 @@
                                 @if (Route::has('profile.show'))
                                     <li><a class="dropdown-item" href="{{ route('profile.show') }}">O meu perfil</a></li>
                                 @endif
-                                @if (Route::has('profile.api-token'))
-                                    <li><a class="dropdown-item" href="{{ route('profile.api-token') }}">Token da API</a></li>
-                                @endif
+                                <li><a class="dropdown-item" href="{{ route('api-token.show') }}">Token da API</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                {{-- /logout é a rota do Auth0 (SDK) --}}
-                                <li><a class="dropdown-item text-danger" href="{{ Route::has('logout') ? route('logout') : url('/logout') }}">Sair</a></li>
+                                {{-- Sair é um POST com @csrf (um link GET podia terminar a sessão sem querer) --}}
+                                <li>
+                                    <form method="POST" action="{{ route('logout') }}">
+                                        @csrf
+                                        <button type="submit" class="dropdown-item text-danger">Sair</button>
+                                    </form>
+                                </li>
                             </ul>
                         </li>
                     @else
