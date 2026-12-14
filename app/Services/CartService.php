@@ -69,14 +69,8 @@ class CartService
         }
 
         $cart = $this->lines();
-        foreach ($cart as $line) {
-            if (
-                (int) $line['machine_id'] === $machine->id
-                && Carbon::parse($line['start_date'])->lte($end)
-                && Carbon::parse($line['end_date'])->gte($start)
-            ) {
-                throw new BusinessRuleException('A máquina já está no carrinho com datas sobrepostas.');
-            }
+        if ($this->availability->overlapsCart($machine, $start, $end, $cart)) {
+            throw new BusinessRuleException('A máquina já está no carrinho com datas sobrepostas.');
         }
 
         $cart[] = [

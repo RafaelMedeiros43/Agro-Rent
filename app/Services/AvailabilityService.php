@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\MachineStatus;
 use App\Models\Machine;
 use App\Support\Format;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -51,6 +52,26 @@ class AvailabilityService
         }
 
         return null;
+    }
+
+    /**
+     * true se a máquina já aparece nas linhas do carrinho com datas sobrepostas.
+     * $lines = [['machine_id' => 1, 'start_date' => '2027-01-10', 'end_date' => '2027-01-12'], ...]
+     * Usado ao adicionar ao carrinho (CartService) e ao submeter o pedido (RentalService).
+     */
+    public function overlapsCart(Machine $machine, CarbonInterface $start, CarbonInterface $end, array $lines): bool
+    {
+        foreach ($lines as $line) {
+            if (
+                (int) $line['machine_id'] === $machine->id
+                && Carbon::parse($line['start_date'])->lte($end)
+                && Carbon::parse($line['end_date'])->gte($start)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

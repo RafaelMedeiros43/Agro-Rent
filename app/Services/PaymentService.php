@@ -97,7 +97,8 @@ class PaymentService
     public function changeStatus(Payment $payment, PaymentStatus $status): Payment
     {
         return DB::transaction(function () use ($payment, $status) {
-            $payment = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
+            // Lê e bloqueia o pagamento até ao fim da transação (como no RentalService)
+            $payment = Payment::lockForUpdate()->findOrFail($payment->id);
 
             if ($payment->status === PaymentStatus::Cancelado) {
                 throw new BusinessRuleException('Não é possível alterar um pagamento cancelado.');

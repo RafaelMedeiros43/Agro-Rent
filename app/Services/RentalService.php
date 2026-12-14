@@ -222,6 +222,7 @@ class RentalService
 
             // 1. Validar todos os itens antes de gravar
             $valid = [];
+            $checked = []; // itens já validados, na forma do carrinho (para a mesma máquina não repetir datas)
             foreach ($items as $item) {
                 $machine = $machines->get($item['machine_id']);
                 if (! $machine) {
@@ -231,11 +232,15 @@ class RentalService
                 $start = Carbon::parse($item['start_date'])->startOfDay();
                 $end = Carbon::parse($item['end_date'])->startOfDay();
 
-                $error = $this->itemError($machine, $start, $end, $valid);
+                $error = $this->itemError($machine, $start, $end);
+                if (! $error && $this->availability->overlapsCart($machine, $start, $end, $checked)) {
+                    $error = 'A máquina já está no carrinho com datas sobrepostas.';
+                }
                 if ($error) {
                     throw new BusinessRuleException($machine->display_name.': '.$error);
                 }
 
+                $checked[] = $item; // os seguintes comparam-se também com este
                 $valid[] = ['machine' => $machine, 'start' => $start, 'end' => $end];
             }
 
@@ -279,7 +284,7 @@ class RentalService
 
             $start = Carbon::parse($start)->startOfDay();
             $end = Carbon::parse($end)->startOfDay();
-            $error = $this->itemError($machine, $start, $end, [], $rental->id);
+            $error = $this->itemError($machine, $start, $end, $rental->id);
             if ($error !== null) {
                 throw new BusinessRuleException($machine->display_name.': '.$error);
             }
@@ -321,14 +326,12 @@ class RentalService
     }
 
     /**
-     * Mensagem de erro de um item do carrinho, ou null se estiver bem.
-     * $previous = itens do mesmo carrinho já validados (a mesma máquina não pode repetir datas).
+     * Mensagem de erro das datas de um aluguer (ordem, passado, conflitos), ou null se estiver bem.
      */
     private function itemError(
         Machine $machine,
         CarbonInterface $start,
         CarbonInterface $end,
-        array $previous,
         ?int $ignoreRentalId = null,
     ): ?string {
         if ($end->lt($start)) {
@@ -339,18 +342,7 @@ class RentalService
             return 'A data de início não pode ser anterior a hoje.';
         }
 
-        $conflict = $this->availability->conflictFor($machine, $start, $end, $ignoreRentalId);
-        if ($conflict) {
-            return $conflict;
-        }
-
-        foreach ($previous as $p) {
-            if ($p['machine']->is($machine) && $p['start']->lte($end) && $p['end']->gte($start)) {
-                return 'A máquina aparece no carrinho com datas sobrepostas.';
-            }
-        }
-
-        return null;
+        return $this->availability->conflictFor($machine, $start, $end, $ignoreRentalId);
     }
 
     private function changePendingStatus(Rental $rental, RentalStatus $status, string $action): Rental
