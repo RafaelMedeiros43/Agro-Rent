@@ -22,13 +22,13 @@ class PaymentApiTest extends TestCase
         $this->paymentFor(User::factory()->cliente()->create());
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->getJson('/api/v1/payments')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $ownPayment->id);
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->getJson('/api/v1/payments')
             ->assertOk()
             ->assertJsonCount(2, 'data');
@@ -39,7 +39,7 @@ class PaymentApiTest extends TestCase
         $client = User::factory()->cliente()->create();
         $otherPayment = $this->paymentFor(User::factory()->cliente()->create());
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->getJson("/api/v1/payments/{$otherPayment->id}")
             ->assertForbidden();
     }
@@ -49,7 +49,7 @@ class PaymentApiTest extends TestCase
         $admin = User::factory()->admin()->create();
         $payment = $this->paymentFor(User::factory()->cliente()->create(), RentalStatus::Aprovado);
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->patchJson("/api/v1/payments/{$payment->id}/status", ['status' => PaymentStatus::Pago->value])
             ->assertOk()
             ->assertJsonPath('data.status.value', PaymentStatus::Pago->value);
@@ -60,7 +60,7 @@ class PaymentApiTest extends TestCase
         $admin = User::factory()->admin()->create();
         $payment = $this->paymentFor(User::factory()->cliente()->create(), RentalStatus::Pendente);
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->patchJson("/api/v1/payments/{$payment->id}/status", ['status' => PaymentStatus::Pago->value])
             ->assertUnprocessable()
             ->assertJsonPath('message', 'O pagamento só pode ser marcado como pago quando não houver alugueres pendentes.');
@@ -71,7 +71,7 @@ class PaymentApiTest extends TestCase
         $client = User::factory()->cliente()->create();
         $payment = $this->paymentFor($client, RentalStatus::Aprovado);
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->patchJson("/api/v1/payments/{$payment->id}/status", ['status' => PaymentStatus::Falhado->value])
             ->assertForbidden();
     }

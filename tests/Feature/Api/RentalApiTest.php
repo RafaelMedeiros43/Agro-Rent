@@ -27,7 +27,7 @@ class RentalApiTest extends TestCase
         $firstMachine = Machine::factory()->create(['daily_price' => 100]);
         $secondMachine = Machine::factory()->create(['daily_price' => 50]);
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->postJson('/api/v1/rentals', [
                 'items' => [
                     ['machine_id' => $firstMachine->id, 'start_date' => '2027-01-10', 'end_date' => '2027-01-11'],
@@ -47,7 +47,7 @@ class RentalApiTest extends TestCase
         $machine = Machine::factory()->create();
         Rental::factory()->for($machine)->status(RentalStatus::Ativo)->between('2027-01-10', '2027-01-12')->create();
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->postJson('/api/v1/rentals', [
                 'items' => [
                     ['machine_id' => $machine->id, 'start_date' => '2027-01-11', 'end_date' => '2027-01-13'],
@@ -63,7 +63,7 @@ class RentalApiTest extends TestCase
         $ownRental = $this->rentalFor($client);
         $this->rentalFor(User::factory()->cliente()->create());
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->getJson('/api/v1/rentals')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -75,7 +75,7 @@ class RentalApiTest extends TestCase
         $client = User::factory()->cliente()->create();
         $otherRental = $this->rentalFor(User::factory()->cliente()->create());
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->getJson("/api/v1/rentals/{$otherRental->id}")
             ->assertForbidden();
     }
@@ -85,7 +85,7 @@ class RentalApiTest extends TestCase
         $admin = User::factory()->admin()->create();
         $rental = $this->rentalFor(User::factory()->cliente()->create());
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->postJson("/api/v1/rentals/{$rental->id}/approve")
             ->assertOk()
             ->assertJsonPath('data.status.value', RentalStatus::Aprovado->value);
@@ -96,7 +96,7 @@ class RentalApiTest extends TestCase
         $client = User::factory()->cliente()->create();
         $rental = $this->rentalFor($client);
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->postJson("/api/v1/rentals/{$rental->id}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status.value', RentalStatus::Cancelado->value);
@@ -108,7 +108,7 @@ class RentalApiTest extends TestCase
         $rental = $this->rentalFor(User::factory()->cliente()->create());
         $rental->machine->update(['daily_price' => 100]);
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->putJson("/api/v1/rentals/{$rental->id}", ['start_date' => '2027-02-01', 'end_date' => '2027-02-02'])
             ->assertOk()
             ->assertJsonPath('data.start_date', '2027-02-01')
@@ -124,7 +124,7 @@ class RentalApiTest extends TestCase
         $rental = $this->rentalFor(User::factory()->cliente()->create());
         $rental->update(['status' => RentalStatus::Aprovado]);
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->putJson("/api/v1/rentals/{$rental->id}", ['start_date' => '2027-02-01', 'end_date' => '2027-02-02'])
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Só é possível editar as datas de um aluguer pendente.');
@@ -136,7 +136,7 @@ class RentalApiTest extends TestCase
         $rental = $this->rentalFor(User::factory()->cliente()->create());
         $rental->update(['status' => RentalStatus::Cancelado]);
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->deleteJson("/api/v1/rentals/{$rental->id}")
             ->assertNoContent();
 
@@ -148,7 +148,7 @@ class RentalApiTest extends TestCase
         $admin = User::factory()->admin()->create();
         $rental = $this->rentalFor(User::factory()->cliente()->create());
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->deleteJson("/api/v1/rentals/{$rental->id}")
             ->assertUnprocessable();
 
@@ -160,11 +160,11 @@ class RentalApiTest extends TestCase
         $client = User::factory()->cliente()->create();
         $rental = $this->rentalFor($client);
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->putJson("/api/v1/rentals/{$rental->id}", ['start_date' => '2027-02-01', 'end_date' => '2027-02-02'])
             ->assertForbidden();
 
-        $this->actingAs($client, 'api')
+        $this->actingAs($client, 'sanctum')
             ->deleteJson("/api/v1/rentals/{$rental->id}")
             ->assertForbidden();
     }

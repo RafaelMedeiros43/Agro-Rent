@@ -42,24 +42,24 @@ class MaintenanceLogApiTest extends TestCase
 
     public function test_admin_crud_maintenance_log(): void
     {
-        $id = $this->actingAs($this->admin, 'api')
+        $id = $this->actingAs($this->admin, 'sanctum')
             ->postJson('/api/v1/maintenance-logs', $this->data())
             ->assertCreated()
             ->assertJsonPath('data.start_date', '2027-01-20')
             ->assertJsonPath('data.cost', '200.00')
             ->json('data.id');
 
-        $this->actingAs($this->admin, 'api')
+        $this->actingAs($this->admin, 'sanctum')
             ->getJson("/api/v1/maintenance-logs?machine_id={$this->machine->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data');
 
-        $this->actingAs($this->admin, 'api')
+        $this->actingAs($this->admin, 'sanctum')
             ->putJson("/api/v1/maintenance-logs/{$id}", $this->data(['reason' => 'Pneus']))
             ->assertOk()
             ->assertJsonPath('data.reason', 'Pneus');
 
-        $this->actingAs($this->admin, 'api')->deleteJson("/api/v1/maintenance-logs/{$id}")->assertNoContent();
+        $this->actingAs($this->admin, 'sanctum')->deleteJson("/api/v1/maintenance-logs/{$id}")->assertNoContent();
         $this->assertSame(0, MaintenanceLog::count());
     }
 
@@ -67,7 +67,7 @@ class MaintenanceLogApiTest extends TestCase
     {
         Rental::factory()->for($this->machine)->status(RentalStatus::Aprovado)->between('2027-01-21', '2027-01-25')->create();
 
-        $this->actingAs($this->admin, 'api')
+        $this->actingAs($this->admin, 'sanctum')
             ->postJson('/api/v1/maintenance-logs', $this->data())
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Existe um aluguer aprovado/ativo nesse período.');
@@ -77,7 +77,7 @@ class MaintenanceLogApiTest extends TestCase
 
     public function test_machine_id_is_required(): void
     {
-        $this->actingAs($this->admin, 'api')
+        $this->actingAs($this->admin, 'sanctum')
             ->postJson('/api/v1/maintenance-logs', $this->data(['machine_id' => null]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('machine_id');
@@ -85,7 +85,7 @@ class MaintenanceLogApiTest extends TestCase
 
     public function test_cliente_cannot_see_maintenance_logs(): void
     {
-        $this->actingAs(User::factory()->cliente()->create(), 'api')
+        $this->actingAs(User::factory()->cliente()->create(), 'sanctum')
             ->getJson('/api/v1/maintenance-logs')
             ->assertForbidden();
     }

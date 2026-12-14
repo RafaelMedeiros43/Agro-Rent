@@ -33,7 +33,6 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="APP_LOCALE" value="pt"/>
-        <env name="AUTH0_ENABLED" value="false"/>
         <env name="ADMIN_EMAIL" value="admin@agrorent.test"/>
         <env name="DEMO_CLIENT_EMAIL" value="cliente@agrorent.test"/>
     </php>

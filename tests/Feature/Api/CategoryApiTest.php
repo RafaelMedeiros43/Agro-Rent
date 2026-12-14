@@ -26,13 +26,13 @@ class CategoryApiTest extends TestCase
         EquipmentModel::factory()->for($category)->count(2)->create();
         $cliente = User::factory()->cliente()->create();
 
-        $this->actingAs($cliente, 'api')->getJson('/api/v1/categories')
+        $this->actingAs($cliente, 'sanctum')->getJson('/api/v1/categories')
             ->assertOk()
             ->assertJsonPath('data.0.type', 'Tratores')
             ->assertJsonPath('data.0.equipment_models_count', 2)
             ->assertJsonStructure(['data', 'links', 'meta']);
 
-        $this->actingAs($cliente, 'api')->getJson("/api/v1/categories/{$category->id}")
+        $this->actingAs($cliente, 'sanctum')->getJson("/api/v1/categories/{$category->id}")
             ->assertOk()
             ->assertJsonPath('data.id', $category->id);
     }
@@ -41,18 +41,18 @@ class CategoryApiTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $id = $this->actingAs($admin, 'api')
+        $id = $this->actingAs($admin, 'sanctum')
             ->postJson('/api/v1/categories', ['type' => 'Reboques', 'description' => 'Reboques agrícolas'])
             ->assertCreated()
             ->assertJsonPath('data.type', 'Reboques')
             ->json('data.id');
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->putJson("/api/v1/categories/{$id}", ['type' => 'Reboques basculantes'])
             ->assertOk()
             ->assertJsonPath('data.type', 'Reboques basculantes');
 
-        $this->actingAs($admin, 'api')->deleteJson("/api/v1/categories/{$id}")->assertNoContent();
+        $this->actingAs($admin, 'sanctum')->deleteJson("/api/v1/categories/{$id}")->assertNoContent();
 
         $this->assertDatabaseMissing('categories', ['id' => $id]);
     }
@@ -61,7 +61,7 @@ class CategoryApiTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->postJson('/api/v1/categories', ['type' => ''])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('type');
@@ -71,7 +71,7 @@ class CategoryApiTest extends TestCase
     {
         $cliente = User::factory()->cliente()->create();
 
-        $this->actingAs($cliente, 'api')
+        $this->actingAs($cliente, 'sanctum')
             ->postJson('/api/v1/categories', ['type' => 'Reboques'])
             ->assertForbidden();
 
@@ -84,7 +84,7 @@ class CategoryApiTest extends TestCase
         $category = Category::factory()->create();
         EquipmentModel::factory()->for($category)->create();
 
-        $this->actingAs($admin, 'api')
+        $this->actingAs($admin, 'sanctum')
             ->deleteJson("/api/v1/categories/{$category->id}")
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Não é possível remover: existem registos associados.');
@@ -94,7 +94,7 @@ class CategoryApiTest extends TestCase
 
     public function test_unknown_category_returns_404(): void
     {
-        $this->actingAs(User::factory()->cliente()->create(), 'api')
+        $this->actingAs(User::factory()->cliente()->create(), 'sanctum')
             ->getJson('/api/v1/categories/999')
             ->assertNotFound();
     }

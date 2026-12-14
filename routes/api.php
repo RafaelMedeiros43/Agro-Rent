@@ -5,17 +5,23 @@ use App\Http\Controllers\Api\V1\EquipmentModelController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\MachineController;
 use App\Http\Controllers\Api\V1\MaintenanceLogController;
+use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\RentalController;
+use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
- * API REST v1 (RF21). O Laravel já junta o prefixo /api: os URLs ficam /api/v1/<recurso>.
- * Autenticação com token Auth0 (guard "api", configurado pelo Elemento A). Nomes das rotas: api.v1.*
+ * API REST (RF21): /api/v1/<recurso-em-ingles>, autenticação com "Authorization: Bearer <token>".
+ * O token é gerado na página "Token da API" do site (Sanctum).
+ * Erros sempre em JSON (bootstrap/app.php): 401, 403, 404, 422. Nomes das rotas: api.v1.*
  */
-Route::prefix('v1')->name('api.v1.')->middleware('auth:api')->group(function () {
+Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function () {
 
-    // --- Tomas Couto: users ---
+    // --- Tomas Couto: utilizador autenticado e utilizadores ---
+    Route::get('me', [MeController::class, 'show'])->name('me');
+
+    Route::apiResource('users', UserController::class)->middleware('role:admin');
 
     // --- Miguel Matos: categories, equipment-models, locations, machines, maintenance-logs ---
 

@@ -30,26 +30,26 @@ class LocationAndModelApiTest extends TestCase
 
     public function test_admin_crud_location(): void
     {
-        $id = $this->actingAs($this->admin, 'api')
+        $id = $this->actingAs($this->admin, 'sanctum')
             ->postJson('/api/v1/locations', ['name' => 'Horta'])
             ->assertCreated()
             ->json('data.id');
 
-        $this->actingAs($this->admin, 'api')->getJson('/api/v1/locations')->assertOk()->assertJsonPath('data.0.name', 'Horta');
+        $this->actingAs($this->admin, 'sanctum')->getJson('/api/v1/locations')->assertOk()->assertJsonPath('data.0.name', 'Horta');
 
-        $this->actingAs($this->admin, 'api')
+        $this->actingAs($this->admin, 'sanctum')
             ->putJson("/api/v1/locations/{$id}", ['name' => 'Lagoa'])
             ->assertOk()
             ->assertJsonPath('data.name', 'Lagoa');
 
-        $this->actingAs($this->admin, 'api')->deleteJson("/api/v1/locations/{$id}")->assertNoContent();
+        $this->actingAs($this->admin, 'sanctum')->deleteJson("/api/v1/locations/{$id}")->assertNoContent();
     }
 
     public function test_cannot_delete_location_with_machines(): void
     {
         $machine = Machine::factory()->create();
 
-        $this->actingAs($this->admin, 'api')
+        $this->actingAs($this->admin, 'sanctum')
             ->deleteJson("/api/v1/locations/{$machine->location_id}")
             ->assertUnprocessable();
     }
@@ -59,9 +59,9 @@ class LocationAndModelApiTest extends TestCase
         $location = Location::factory()->create();
         $cliente = User::factory()->cliente()->create();
 
-        $this->actingAs($cliente, 'api')->getJson('/api/v1/locations')->assertOk();
-        $this->actingAs($cliente, 'api')->putJson("/api/v1/locations/{$location->id}", ['name' => 'X'])->assertForbidden();
-        $this->actingAs($cliente, 'api')->deleteJson("/api/v1/locations/{$location->id}")->assertForbidden();
+        $this->actingAs($cliente, 'sanctum')->getJson('/api/v1/locations')->assertOk();
+        $this->actingAs($cliente, 'sanctum')->putJson("/api/v1/locations/{$location->id}", ['name' => 'X'])->assertForbidden();
+        $this->actingAs($cliente, 'sanctum')->deleteJson("/api/v1/locations/{$location->id}")->assertForbidden();
     }
 
     // ---------- Modelos ----------
@@ -70,19 +70,19 @@ class LocationAndModelApiTest extends TestCase
     {
         $category = Category::factory()->create(['type' => 'Tratores']);
 
-        $id = $this->actingAs($this->admin, 'api')
+        $id = $this->actingAs($this->admin, 'sanctum')
             ->postJson('/api/v1/equipment-models', ['category_id' => $category->id, 'brand' => 'Kubota', 'model_name' => 'M5-111'])
             ->assertCreated()
             ->assertJsonPath('data.brand', 'Kubota')
             ->assertJsonPath('data.category.type', 'Tratores')
             ->json('data.id');
 
-        $this->actingAs($this->admin, 'api')
+        $this->actingAs($this->admin, 'sanctum')
             ->putJson("/api/v1/equipment-models/{$id}", ['category_id' => $category->id, 'brand' => 'Kubota', 'model_name' => 'M7-153'])
             ->assertOk()
             ->assertJsonPath('data.model_name', 'M7-153');
 
-        $this->actingAs($this->admin, 'api')->deleteJson("/api/v1/equipment-models/{$id}")->assertNoContent();
+        $this->actingAs($this->admin, 'sanctum')->deleteJson("/api/v1/equipment-models/{$id}")->assertNoContent();
     }
 
     public function test_equipment_models_filter_by_category(): void
@@ -91,7 +91,7 @@ class LocationAndModelApiTest extends TestCase
         $model = EquipmentModel::factory()->for($tratores)->create();
         EquipmentModel::factory()->create();
 
-        $this->actingAs(User::factory()->cliente()->create(), 'api')
+        $this->actingAs(User::factory()->cliente()->create(), 'sanctum')
             ->getJson("/api/v1/equipment-models?category_id={$tratores->id}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -102,7 +102,7 @@ class LocationAndModelApiTest extends TestCase
     {
         $existing = EquipmentModel::factory()->create(['brand' => 'Kubota', 'model_name' => 'M5-111']);
 
-        $this->actingAs($this->admin, 'api')
+        $this->actingAs($this->admin, 'sanctum')
             ->postJson('/api/v1/equipment-models', ['category_id' => $existing->category_id, 'brand' => 'Kubota', 'model_name' => 'M5-111'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('model_name');

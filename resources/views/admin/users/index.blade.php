@@ -13,7 +13,7 @@
 
     <form method="GET" action="{{ route('admin.users.index') }}" class="row g-2 mb-3">
         <div class="col-sm-8 col-md-6">
-            <input type="search" name="search" class="form-control" placeholder="Pesquisar por nome ou email…" value="{{ $search ?? '' }}">
+            <input type="search" name="search" class="form-control" placeholder="Pesquisar por nome, email ou NIF…" value="{{ $search ?? '' }}" aria-label="Pesquisar utilizadores">
         </div>
         <div class="col-auto d-flex gap-2">
             <button type="submit" class="btn btn-outline-primary">Pesquisar</button>
@@ -32,7 +32,7 @@
                         <th>Email</th>
                         <th>NIF</th>
                         <th>Papel</th>
-                        <th>Auth0</th>
+                        <th>Perfil</th>
                         <th class="text-end">Ações</th>
                     </tr>
                 </thead>
@@ -48,10 +48,10 @@
                                 </span>
                             </td>
                             <td>
-                                @if ($user->auth0_id)
-                                    <span class="badge text-bg-success">Ligado</span>
+                                @if ($user->hasCompletedProfile())
+                                    <span class="badge text-bg-success">Completo</span>
                                 @else
-                                    <span class="badge text-bg-secondary" title="Ainda não entrou na aplicação">Por ligar</span>
+                                    <span class="badge text-bg-secondary" title="Falta morada, telefone ou NIF">Incompleto</span>
                                 @endif
                             </td>
                             <td class="text-end text-nowrap">
