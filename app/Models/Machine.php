@@ -110,6 +110,21 @@ class Machine extends Model
         ));
     }
 
+    // Imagem de exemplo da categoria (ex.: "Tratores" → images/placeholders/tratores.jpg).
+    // Primeiro a fotografia (.jpg), depois a ilustração (.svg) e, sem nenhuma, a genérica.
+    public static function placeholderPath(?string $category): string
+    {
+        $slug = Str::slug($category ?? '');
+
+        foreach (['jpg', 'svg'] as $extension) {
+            if ($slug !== '' && file_exists(public_path("images/placeholders/{$slug}.{$extension}"))) {
+                return "images/placeholders/{$slug}.{$extension}";
+            }
+        }
+
+        return 'images/placeholders/maquina.svg';
+    }
+
     // URL da fotografia de capa: a primeira foto, ou a imagem de exemplo da categoria. Uso: $machine->cover_image_url
     protected function coverImageUrl(): Attribute
     {
@@ -120,15 +135,7 @@ class Machine extends Model
                 return Storage::disk('public')->url($first);
             }
 
-            // Ex.: categoria "Tratores" → public/images/placeholders/tratores.svg
-            $slug = Str::slug($this->equipmentModel?->category?->type ?? '');
-            $placeholder = "images/placeholders/{$slug}.svg";
-
-            if ($slug === '' || ! file_exists(public_path($placeholder))) {
-                $placeholder = 'images/placeholders/maquina.svg';
-            }
-
-            return asset($placeholder);
+            return asset(self::placeholderPath($this->equipmentModel?->category?->type));
         });
     }
 }

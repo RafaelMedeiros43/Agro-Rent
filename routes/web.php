@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
-use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\Admin\EquipmentModelController;
 use App\Http\Controllers\Admin\LocationController;
 use App\Http\Controllers\Admin\MachineController;
@@ -35,13 +34,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/perfil/palavra-passe', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });
 
-// Dashboard (RF20) e página "Token da API" (RF21)
+// Dashboard (RF20)
 Route::middleware(['auth', 'profile.completed'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-
-    Route::get('/token-api', [ApiTokenController::class, 'show'])->name('api-token.show');
-    Route::post('/token-api', [ApiTokenController::class, 'store'])->name('api-token.store');
-    Route::delete('/token-api', [ApiTokenController::class, 'destroy'])->name('api-token.destroy');
 });
 
 // --- Miguel Matos catálogo, máquinas, categorias, modelos, localizações, manutenções ---

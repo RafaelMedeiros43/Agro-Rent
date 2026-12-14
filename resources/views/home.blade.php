@@ -11,7 +11,7 @@
 {{-- ===================== Destaque de ponta a ponta ===================== --}}
 @section('hero')
     <section class="home-hero">
-        <div class="home-hero__bg" style="background-image: url('{{ asset('images/hero-campo.svg') }}')"></div>
+        <div class="home-hero__bg" style="background-image: url('{{ asset('images/hero-campo.jpg') }}')"></div>
         <div class="container position-relative">
             <div class="row">
                 <div class="col-lg-7 col-xl-6 py-5">
@@ -110,10 +110,9 @@
                 </div>
                 <div class="row g-3">
                     @foreach ($list as $category)
-                        @php $slug = Str::slug($category->type); @endphp
                         <div class="col-sm-6 col-lg-4">
                             <a href="{{ route('catalog.index', ['group' => $group, 'category_id' => $category->id]) }}#resultados" class="home-category">
-                                <img src="{{ asset(file_exists(public_path("images/placeholders/{$slug}.svg")) ? "images/placeholders/{$slug}.svg" : 'images/placeholders/maquina.svg') }}"
+                                <img src="{{ asset(\App\Models\Machine::placeholderPath($category->type)) }}"
                                      alt="" loading="lazy">
                                 <div class="home-category__overlay">
                                     <div>

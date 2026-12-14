@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 /*
  * API REST (RF21): /api/v1/<recurso-em-ingles>, autenticação com "Authorization: Bearer <token>".
- * O token é gerado na página "Token da API" do site (Sanctum).
+ * O token (Sanctum) é criado na linha de comandos; ver o README.
  * Erros sempre em JSON (bootstrap/app.php): 401, 403, 404, 422. Nomes das rotas: api.v1.*
  */
 Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function () {

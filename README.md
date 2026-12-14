@@ -101,8 +101,12 @@ Há ainda pelo menos 20 clientes gerados pela factory, também com a palavra-pas
 - **Web:** Laravel Breeze (Blade), com email e palavra-passe (registo, entrar, sair, recuperar palavra-passe).
   Quem se regista fica sempre com o papel `cliente`. Antes de usar a aplicação, o cliente tem de completar
   o perfil (morada, telefone, NIF).
-- **API:** Laravel Sanctum. Cada utilizador gera o seu token no menu **"Token da API"** e envia-o no cabeçalho
-  `Authorization: Bearer <token>`.
+- **API:** Laravel Sanctum. O token envia-se no cabeçalho `Authorization: Bearer <token>`. Cria-se na linha de
+  comandos (trocar o email para o utilizador que se quer):
+
+  ```powershell
+  php artisan tinker --execute="echo App\Models\User::where('email','admin@agrorent.test')->first()->createToken('dev')->plainTextToken;"
+  ```
 
 ## API REST (`/api/v1`)
 

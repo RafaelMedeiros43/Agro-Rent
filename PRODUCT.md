@@ -63,8 +63,8 @@ pedido e num único pagamento.
 
 - Catálogo de demonstração gerado pelos seeders: marcas e modelos reais (John Deere, New Holland, Kubota, Fendt,
   Claas, Massey Ferguson), 200 máquinas, alugueres em todos os estados.
-- Imagens: ilustração `public/images/hero-campo.svg` e SVGs de placeholder por categoria em
-  `public/images/placeholders`. **Não há fotografias reais** das máquinas.
+- Imagens: `public/images/hero-campo.jpg` e imagens de exemplo por categoria em `public/images/placeholders`,
+  geradas por IA (só ilustrativas; SVG onde ainda não há imagem). **Não há fotografias reais** das máquinas.
 - Não existem testemunhos, clientes reais, preços de mercado validados nem números de negócio: não inventar.
 
 ## Product Principles

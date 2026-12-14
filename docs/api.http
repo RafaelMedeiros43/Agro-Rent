@@ -1,6 +1,7 @@
 ### AgroRent — exemplos da API v1 (RF21)
 # Abrir no VS Code com a extensão "REST Client" (ou no PhpStorm) e carregar em "Send Request".
-# 1. Entrar no site, abrir "Token da API" no menu e gerar um token.
+# 1. Criar um token na linha de comandos (ou trocar o email pelo de um cliente):
+#    php artisan tinker --execute="echo App\Models\User::where('email','admin@agrorent.test')->first()->createToken('dev')->plainTextToken;"
 # 2. Colar o token em @token abaixo. Para os pedidos de admin, usar o token de uma conta admin.
 # Todas as respostas são JSON; erros: 401 sem token, 403 sem permissão, 404 não existe, 422 dados/regra inválidos.
 

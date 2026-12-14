@@ -13,13 +13,15 @@
 @php
     // As datas da pesquisa vão no link, para o detalhe já as ter preenchidas
     $url = route('catalog.show', [$machine] + ($stay['query'] ?? []));
-    // Sem fotografias, a imagem é a ilustração da categoria: é decorativa (alt vazio) e fica mais baixa
+    // Sem fotografias, a imagem é a de exemplo da categoria: é decorativa (alt vazio)
     $hasPhoto = ! empty($machine->image_paths);
+    // Só a ilustração (.svg) fica no mosaico baixo; uma imagem (.jpg) ocupa a altura normal
+    $isDrawing = str_ends_with($machine->cover_image_url, '.svg');
     $total = $stay ? app(\App\Services\RentalService::class)->priceFor($machine, $stay['start'], $stay['end']) : null;
 @endphp
 
 <article class="card machine-card h-100 overflow-hidden">
-    <div @class(['machine-card__img', 'machine-card__img--tile' => ! $hasPhoto])>
+    <div @class(['machine-card__img', 'machine-card__img--tile' => $isDrawing])>
         <img src="{{ $machine->cover_image_url }}" alt="{{ $hasPhoto ? $machine->display_name : '' }}" loading="lazy">
         {{-- Só se mostra o estado quando não é o normal (disponível). Com datas escolhidas, a lista
              só tem máquinas livres nessas datas, por isso o estado de hoje não interessa.

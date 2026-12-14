@@ -120,7 +120,6 @@
                                 @if (Route::has('profile.show'))
                                     <li><a class="dropdown-item" href="{{ route('profile.show') }}">O meu perfil</a></li>
                                 @endif
-                                <li><a class="dropdown-item" href="{{ route('api-token.show') }}">Token da API</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 {{-- Sair é um POST com @csrf (um link GET podia terminar a sessão sem querer) --}}
                                 <li>

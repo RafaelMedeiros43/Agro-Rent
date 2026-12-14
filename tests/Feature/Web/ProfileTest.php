@@ -95,7 +95,7 @@ class ProfileTest extends TestCase
         $user = User::factory()->incompleteProfile()->create();
 
         // Tenta abrir uma página que exige perfil completo → vai para o formulário do perfil
-        $this->actingAs($user)->get(route('api-token.show'))
+        $this->actingAs($user)->get(route('dashboard'))
             ->assertRedirect(route('profile.edit'));
 
         // O formulário abre (não fica em ciclo) e explica o que falta
@@ -103,7 +103,7 @@ class ProfileTest extends TestCase
 
         // Depois de completar volta à página que tinha pedido
         $this->put(route('profile.update'), $this->dados(['email' => $user->email]))
-            ->assertRedirect(route('api-token.show'));
+            ->assertRedirect(route('dashboard'));
 
         $this->assertTrue($user->fresh()->hasCompletedProfile());
     }
