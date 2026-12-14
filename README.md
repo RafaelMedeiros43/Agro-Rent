@@ -4,36 +4,66 @@ Projeto de Programação Web 2026/2027 (Laravel 12 + MySQL + Eloquent, arquitetu
 
 - Estrutura do projeto e divisão do trabalho: [`docs/ESTRUTURA_E_DIVISAO.md`](docs/ESTRUTURA_E_DIVISAO.md)
 - Requisitos: [`docs/requisitos.txt`](docs/requisitos.txt)
+- Nomes combinados entre as partes (tabelas, rotas, serviços, API): [`docs/CONTRATOS.md`](docs/CONTRATOS.md)
+- Sistema visual (cores, tipografia, componentes): [`DESIGN.md`](DESIGN.md)
 
 ## Requisitos da máquina
 
-PHP 8.2 (XAMPP), Composer 2, Node 20+, MySQL 8.
+- **XAMPP** com PHP 8.2 (Apache + MySQL/MariaDB). O Laravel 12 corre no PHP 8.2; o Laravel 13 não.
+- Composer 2 e Node 20+.
 
-## Instalação
+## Instalação com o XAMPP (Windows)
 
-```bash
-composer install
-npm install
-npm run build
-cp .env.example .env        # no Windows: copy .env.example .env
-php artisan key:generate
-```
+1. **Extensão `zip` do PHP:** em `C:\xampp\php\php.ini`, tirar o `;` da linha `;extension=zip`
+   (o Composer precisa dela).
+2. **Porta 3306 livre:** se houver outro MySQL instalado (ex.: o serviço `MySQL80`), desligá-lo na PowerShell
+   como administrador (`Stop-Service MySQL80`); senão o MySQL do XAMPP não arranca.
+3. No **XAMPP Control Panel**, carregar em **Start** no **Apache** e no **MySQL**.
+4. Criar a base de dados (no phpMyAdmin, em http://localhost/phpmyadmin, ou na linha de comandos):
 
-No MySQL (Workbench), criar a base de dados:
+   ```sql
+   CREATE DATABASE agrorent CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
 
-```sql
-CREATE DATABASE agrorent CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+5. Na pasta do projeto, **na PowerShell** (no Git Bash o Composer pode bloquear no `unzip`):
 
-Preencher `DB_USERNAME` / `DB_PASSWORD` no `.env` e depois:
+   ```powershell
+   composer install
+   npm install
+   npm run build
+   copy .env.example .env
+   php artisan key:generate
+   php artisan migrate:fresh --seed
+   php artisan storage:link
+   ```
 
-```bash
-php artisan migrate:fresh --seed
-php artisan storage:link
-php artisan serve            # http://localhost:8000
-```
+   O `.env.example` já vem com `DB_USERNAME=root` e `DB_PASSWORD=` vazio, que é o que o XAMPP usa por omissão.
 
-Durante o desenvolvimento, `npm run dev` recompila o CSS/JS automaticamente.
+6. **Abrir o site**, de uma destas formas:
+   - **Com o Apache do XAMPP** (porta 8080): acrescentar ao fim de `C:\xampp\apache\conf\extra\httpd-vhosts.conf`
+     (trocando o caminho pelo da pasta do projeto), pôr `APP_URL=http://localhost:8080` no `.env` e reiniciar
+     o Apache no Control Panel:
+
+     ```apache
+     Listen 8080
+     <VirtualHost *:8080>
+         DocumentRoot "C:/caminho/para/Agro-Rent/public"
+         <Directory "C:/caminho/para/Agro-Rent/public">
+             AllowOverride All
+             Require all granted
+         </Directory>
+     </VirtualHost>
+     ```
+
+     O Apache tem de apontar para a pasta **`public/`** e não para a raiz do projeto. Usa-se a porta 8080 para o
+     `localhost` normal (dashboard do XAMPP e phpMyAdmin) continuar a funcionar.
+   - **Sem configurar o Apache:** `php artisan serve` → http://localhost:8000 (precisa só do MySQL do XAMPP ligado).
+
+Durante o desenvolvimento, `npm run dev` recompila o CSS/JS automaticamente; sem ele, correr `npm run build`
+depois de mudar CSS ou JS.
+
+**Emails:** com `MAIL_MAILER=log` (valor do `.env.example`), os emails não são enviados: a ligação de recuperação
+da palavra-passe fica escrita em `storage/logs/laravel.log`.
 
 ## Testes
 
