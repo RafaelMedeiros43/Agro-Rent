@@ -123,6 +123,9 @@
                     @else
                         {{-- 1.º passo: escolher as datas e ver o preço e a disponibilidade (GET, sem login) --}}
                         <form method="GET" action="{{ route('catalog.show', $machine) }}#pedir" class="mb-3">
+                            {{-- Calendário com os dias ocupados a cinzento; preenche os campos De / Até --}}
+                            @include('catalog._calendar')
+
                             <div class="row g-2 mb-2">
                                 <div class="col-sm-6">
                                     <label for="start_date" class="form-label">De</label>
@@ -161,7 +164,7 @@
                                 <x-icon name="alert" class="mt-1" />
                                 <div>
                                     <strong>{{ $conflict }}</strong>
-                                    Escolha outras datas; os períodos ocupados estão em baixo.
+                                    Escolha outras datas; os dias ocupados estão a cinzento no calendário.
                                     @if ($nextFreeDate)
                                         <p class="next-free mb-0 mt-2">Primeira data livre: <strong>{{ Format::date($nextFreeDate) }}</strong></p>
                                     @endif
@@ -202,13 +205,12 @@
                         @endif
                     @endif
 
-                    {{-- Períodos ocupados, junto às datas; com datas escolhidas, destaca os que se sobrepõem --}}
-                    <div class="busy-periods mt-4" id="periodos-ocupados">
-                        <h3 class="h6">Períodos ocupados</h3>
-                        @if ($blockedPeriods->isEmpty())
-                            <p class="text-body-secondary mb-0">Sem períodos ocupados: está livre nas próximas datas.</p>
-                        @else
-                            <ul class="list-unstyled mb-0">
+                    {{-- Os mesmos períodos em lista (leitores de ecrã, sem JavaScript), dentro de um <details> fechado.
+                         Abre sozinho quando as datas escolhidas coincidem com um período ocupado. --}}
+                    @if ($blockedPeriods->isNotEmpty() && $machine->status !== MachineStatus::Indisponivel)
+                        <details class="busy-periods mt-4" id="periodos-ocupados" @if ($conflict) open @endif>
+                            <summary>Ver as datas ocupadas em lista</summary>
+                            <ul class="list-unstyled mb-0 mt-2">
                                 @foreach ($blockedPeriods as $period)
                                     <li class="busy-periods__item @if ($period['overlaps']) is-overlap @endif">
                                         <span>{{ Format::date($period['start']) }} – {{ Format::date($period['end']) }}</span>
@@ -221,8 +223,8 @@
                                     </li>
                                 @endforeach
                             </ul>
-                        @endif
-                    </div>
+                        </details>
+                    @endif
                 </div>
             </div>
         </div>

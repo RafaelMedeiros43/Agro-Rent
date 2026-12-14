@@ -590,4 +590,95 @@ class CatalogTest extends TestCase
         $this->assertSame(2, $filters['Kubota']['count']);
         $this->assertSame(2, $filters['até 100,00 €/dia']['count']);
     }
+
+    public function test_show_page_has_a_calendar_with_busy_days_blocked(): void
+    {
+        $machine = Machine::factory()->create();
+        Rental::factory()->for($machine)->status(RentalStatus::Aprovado)->between('2027-01-10', '2027-01-12')->create();
+
+        $html = $this->get(route('catalog.show', $machine))->assertOk()->getContent();
+
+        // Só o mês atual, com os dias ocupados desativados e o motivo em texto
+        $this->assertStringContainsString('Janeiro de 2027', $html);
+        $this->assertStringNotContainsString('Fevereiro de 2027', $html);
+        $this->assertMatchesRegularExpression('/data-date="2027-01-11"[^>]*disabled/', $html);
+        $this->assertStringContainsString('11 de janeiro, ocupado', $html);
+        $this->assertDoesNotMatchRegularExpression('/data-date="2027-01-13"[^>]*disabled/', $html);
+        // Lista dos dias ocupados para o JavaScript (não deixa escolher um intervalo que os atravesse)
+        $this->assertStringContainsString('2027-01-11', $html);
+    }
+
+    public function test_calendar_can_move_between_months_but_not_to_the_past(): void
+    {
+        $machine = Machine::factory()->create();
+
+        $this->get(route('catalog.show', [$machine, 'mes' => '2027-03']))
+            ->assertSee('Março de 2027')
+            ->assertDontSee('Abril de 2027')
+            ->assertDontSee('Janeiro de 2027');
+
+        // Meses passados ou inválidos voltam ao mês atual
+        $this->get(route('catalog.show', [$machine, 'mes' => '2026-05']))->assertSee('Janeiro de 2027');
+        $this->get(route('catalog.show', [$machine, 'mes' => 'abc']))->assertOk()->assertSee('Janeiro de 2027');
+    }
+
+    public function test_calendar_marks_the_chosen_dates(): void
+    {
+        $machine = Machine::factory()->create();
+
+        $html = $this->get(route('catalog.show', [$machine, 'start_date' => '2027-01-05', 'end_date' => '2027-01-07']))->getContent();
+
+        $this->assertMatchesRegularExpression('/data-date="2027-01-06"[^>]*aria-pressed="true"/', $html);
+        $this->assertMatchesRegularExpression('/data-date="2027-01-08"[^>]*aria-pressed="false"/', $html);
+    }
+
+    public function test_busy_periods_list_is_still_available_but_folded(): void
+    {
+        $machine = Machine::factory()->create();
+        Rental::factory()->for($machine)->status(RentalStatus::Aprovado)->between('2027-01-10', '2027-01-12')->create();
+
+        // A lista continua lá (leitores de ecrã, sem JavaScript), dentro de um <details> fechado
+        $this->get(route('catalog.show', $machine))
+            ->assertSee('Ver as datas ocupadas em lista')
+            ->assertSee('10/01/2027');
+    }
+
+    public function test_calendar_keeps_a_start_date_without_end_when_changing_month(): void
+    {
+        $machine = Machine::factory()->create();
+
+        // Só o "De" (escolhido num mês, antes de passar para o seguinte)
+        $html = $this->get(route('catalog.show', [$machine, 'start_date' => '2027-01-30']))->getContent();
+
+        $this->assertMatchesRegularExpression('/data-date="2027-01-30"[^>]*aria-pressed="true"/', $html);
+        $this->assertMatchesRegularExpression('/id="start_date"[^>]*value="2027-01-30"/', $html);
+        // A seta do mês seguinte leva o "De" consigo
+        $this->assertStringContainsString(e(route('catalog.show', [$machine, 'start_date' => '2027-01-30', 'mes' => '2027-02'])), $html);
+
+        // No mês seguinte o "De" continua no campo, à espera do "Até"
+        $this->get(route('catalog.show', [$machine, 'start_date' => '2027-01-30', 'mes' => '2027-02']))
+            ->assertSee('Fevereiro de 2027')
+            ->assertSee('value="2027-01-30"', false)
+            ->assertSee('Início: 30/01/2027. Agora toque no último dia.');
+
+        // Um "De" inválido ou no passado é ignorado
+        $this->get(route('catalog.show', [$machine, 'start_date' => '2026-12-01']))
+            ->assertDontSee('mes=2027-02&amp;start_date', false)
+            ->assertOk();
+    }
+
+    public function test_breadcrumb_only_returns_to_the_catalog_list(): void
+    {
+        [$first, $second] = Machine::factory()->count(2)->create();
+
+        // Vindo de outra página de detalhe, "Catálogo" leva à lista, não à máquina anterior
+        $this->from(route('catalog.show', $first))
+            ->get(route('catalog.show', $second))
+            ->assertSee('<a href="'.e(route('catalog.index')).'">Catálogo</a>', false);
+
+        // Vindo da lista com filtros, volta à mesma pesquisa
+        $this->from(route('catalog.index', ['group' => 'maquinas']))
+            ->get(route('catalog.show', $second))
+            ->assertSee(e(route('catalog.index', ['group' => 'maquinas'])), false);
+    }
 }

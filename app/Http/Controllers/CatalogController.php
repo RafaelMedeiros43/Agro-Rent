@@ -10,6 +10,7 @@ use App\Models\Location;
 use App\Models\Machine;
 use App\Services\AvailabilityService;
 use App\Services\RentalService;
+use App\Support\BookingCalendar;
 use App\Support\Format;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -127,9 +128,27 @@ class CatalogController extends Controller
                 : $freeFrom;
         }
 
+        // Calendário: 1 mês, escolhido com ?mes=AAAA-MM (nunca antes do mês atual)
+        $month = $this->calendarMonth($request->query('mes'));
+
+        // "De" escolhido no calendário, ainda sem "Até" (o cliente mudou de mês para escolher o último dia)
+        $pendingStart = $stay ? null : $this->validDate($request->query('start_date'));
+        $keepDates = $stay['query'] ?? ($pendingStart ? ['start_date' => $pendingStart->toDateString()] : []);
+        // Dias marcados a verde: o intervalo escolhido, ou só o "De"
+        $selectedStart = $stay['start'] ?? $pendingStart;
+        $selectedEnd = $stay['end'] ?? $pendingStart;
+
         return view('catalog.show', [
             'machine' => $machine,
             'blockedPeriods' => $blockedPeriods,
+            'calendar' => BookingCalendar::months($month, 1, $blockedPeriods->all(), $selectedStart, $selectedEnd),
+            'busyDates' => BookingCalendar::busyDates($blockedPeriods->all()),
+            'pendingStart' => $pendingStart,
+            // Setas do calendário: mantêm as datas escolhidas e voltam ao cartão do pedido
+            'previousMonthUrl' => $month->gt(today()->startOfMonth())
+                ? route('catalog.show', [$machine] + $keepDates + ['mes' => $month->copy()->subMonth()->format('Y-m')]).'#pedir'
+                : null,
+            'nextMonthUrl' => route('catalog.show', [$machine] + $keepDates + ['mes' => $month->copy()->addMonth()->format('Y-m')]).'#pedir',
             'stay' => $stay,
             'conflict' => $conflict,
             'currentMaintenance' => $currentMaintenance,
@@ -145,8 +164,50 @@ class CatalogController extends Controller
             // Só há total quando as datas estão livres
             'total' => $stay && ! $conflict ? $this->rentals->priceFor($machine, $stay['start'], $stay['end']) : null,
             // "Voltar" leva à pesquisa de onde o cliente veio (com os filtros), ou ao catálogo
-            'backUrl' => str_starts_with(url()->previous(), route('catalog.index')) ? url()->previous() : route('catalog.index'),
+            // (só se a página anterior for mesmo a lista /maquinas, não outro detalhe /maquinas/{id})
+            'backUrl' => parse_url(url()->previous(), PHP_URL_PATH) === parse_url(route('catalog.index'), PHP_URL_PATH)
+                ? url()->previous()
+                : route('catalog.index'),
         ]);
+    }
+
+    /**
+     * Uma data 'AAAA-MM-DD' válida e não passada, ou null.
+     */
+    private function validDate(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        try {
+            $date = Carbon::createFromFormat('!Y-m-d', $value);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $date->lt(today()) ? null : $date;
+    }
+
+    /**
+     * Primeiro mês do calendário a partir de ?mes=AAAA-MM.
+     * Valor inválido ou no passado → mês atual.
+     */
+    private function calendarMonth(mixed $value): Carbon
+    {
+        $current = today()->startOfMonth();
+
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}$/', $value)) {
+            return $current;
+        }
+
+        try {
+            $month = Carbon::createFromFormat('!Y-m', $value)->startOfMonth();
+        } catch (\Throwable) {
+            return $current;
+        }
+
+        return $month->lt($current) ? $current : $month;
     }
 
     /**

@@ -703,3 +703,85 @@ $focus-ring-color: rgba($agro-green, .45);
     &--warning { color: $agro-soil; }
     &--danger { color: darken($danger, 8%); }
 }
+
+// ---------- 13. Calendário de disponibilidade (detalhe da máquina) ----------
+.booking-calendar__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .75rem;
+
+    .btn { min-width: 2.75rem; min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
+}
+.booking-calendar__hint { color: $agro-soil; text-align: center; }
+
+.booking-calendar__month {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: .2rem;
+    margin-bottom: .75rem;
+
+    caption {
+        caption-side: top;
+        color: $agro-forest;
+        font-weight: 700;
+        padding: .25rem 0;
+    }
+    th { text-align: center; color: $agro-soil; font-weight: 600; }
+    abbr { text-decoration: none; cursor: default; }
+    td { padding: 0; }
+}
+
+// Cada dia é um botão com área de toque de 2,75rem (44px)
+.booking-calendar__day {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid rgba($agro-forest, .2);
+    border-radius: $border-radius-sm;
+    background: #fff;
+    color: $agro-forest;
+    font-weight: 600;
+
+    &:hover:not(:disabled) { background: $agro-sprout; }
+    &:focus-visible { outline: 3px solid $agro-green; outline-offset: 1px; }
+
+    // Escolhidos: verde do campo
+    &[aria-pressed="true"] { background: $agro-green; border-color: $agro-green; color: #fff; }
+
+    // Ocupados: cinzento e riscados (não depende só da cor)
+    &.is-busy, &.is-busy:disabled {
+        background: #e9ecef;
+        border-color: #e9ecef;
+        color: #6c757d;
+        text-decoration: line-through;
+        opacity: 1;
+    }
+    // Passados: só o número, apagado
+    &.is-past, &.is-past:disabled { background: transparent; border-color: transparent; color: #adb5bd; opacity: 1; }
+}
+
+.booking-calendar__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    margin-bottom: .25rem;
+    color: $agro-soil;
+
+    li { display: inline-flex; align-items: center; gap: .4rem; }
+}
+.booking-calendar__swatch {
+    width: 1rem;
+    height: 1rem;
+    border-radius: .25rem;
+    border: 1px solid rgba($agro-forest, .2);
+    background: #fff;
+
+    &.is-busy { background: #e9ecef; border-color: #e9ecef; }
+    &.is-selected { background: $agro-green; border-color: $agro-green; }
+}
+.booking-calendar__status { color: $agro-forest; font-weight: 600; min-height: 1.5rem; }
+
+// Lista dos períodos ocupados (fechada por omissão)
+details.busy-periods summary { color: $agro-green; font-weight: 600; cursor: pointer; }

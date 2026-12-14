@@ -307,8 +307,16 @@ Type Tabs ficam no topo da página.
 "Primeira", "Anterior", "Seguinte" e "Última" como botões de contorno com 2,75rem de altura, e "Página x de y" ao
 centro em terra. No telemóvel, "Página x de y" fica numa linha por cima e os quatro botões em duas linhas de dois.
 
+### Booking Calendar (componente-assinatura)
+No cartão "Pedir esta máquina": um mês de cada vez (começa no atual, com setas para o anterior e o seguinte), semanas a começar à
+segunda. Cada dia é um botão de 2,75rem: livre em branco com texto verde-floresta; ocupado em cinzento (#e9ecef)
+e riscado, desativado; passado só com o número apagado; escolhido em verde do campo com texto branco
+(`aria-pressed="true"`). Cada botão diz o estado no `aria-label` ("11 de janeiro, ocupado"). Dois toques
+preenchem "De" e "Até" e mostram o preço; um intervalo que atravesse um dia ocupado é recusado com uma mensagem.
+Os campos de data continuam por baixo (sem JavaScript também funciona).
+
 ### Busy Periods
-No detalhe, por baixo das datas: lista "dd/mm/aaaa – dd/mm/aaaa · Alugada/Manutenção". Com datas escolhidas, o
+No detalhe, dentro de um `<details>` fechado ("Ver as datas ocupadas em lista"), por baixo do calendário: lista "dd/mm/aaaa – dd/mm/aaaa · Alugada/Manutenção". Com datas escolhidas, o
 período que coincide fica num fundo vermelho muito claro com "coincide com as suas datas".
 
 ### Rental Quote
