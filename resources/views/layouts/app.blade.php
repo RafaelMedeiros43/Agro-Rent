@@ -10,6 +10,9 @@
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
 </head>
 <body class="d-flex flex-column min-vh-100">
+    {{-- Para quem usa o teclado: salta o menu e vai direto ao conteúdo --}}
+    <a href="#conteudo" class="visually-hidden-focusable skip-link">Saltar para o conteúdo</a>
+
     @php
         // Links consoante o papel. Cada link só aparece se a rota já existir (Route::has),
         // para o site não dar erro antes de cada elemento do grupo juntar a sua parte.
@@ -40,8 +43,8 @@
     {{-- Barra fina de informação --}}
     <div class="agro-topbar d-none d-md-block">
         <div class="container d-flex justify-content-between small">
-            <span>📍 Levantamento em 6 ilhas dos Açores</span>
-            <span>🌾 Primeiro paga, depois leva · Preço por dia, sem surpresas</span>
+            <span class="d-inline-flex align-items-center gap-1"><x-icon name="map-pin" :size="14" /> Levantamento em 6 ilhas dos Açores</span>
+            <span>Primeiro paga, depois leva · Preço por dia, sem surpresas</span>
         </div>
     </div>
 
@@ -56,13 +59,19 @@
             </button>
 
             <div class="collapse navbar-collapse" id="mainNav">
-                {{-- Centro: Máquinas e Acessórios --}}
+                {{-- Centro: catálogo (tudo), Máquinas e Acessórios; o item da página atual fica marcado --}}
                 <ul class="navbar-nav mx-lg-auto agro-navbar__center">
                     <li class="nav-item">
-                        <a class="nav-link @if ($group === 'maquinas') active @endif" href="{{ route('catalog.index', ['group' => 'maquinas']) }}">🚜 Máquinas</a>
+                        <a class="nav-link @if (request()->routeIs('catalog.*') && ! $group) active @endif" href="{{ route('catalog.index') }}"
+                           @if (request()->routeIs('catalog.index') && ! $group) aria-current="page" @endif>Catálogo</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link @if ($group === 'acessorios') active @endif" href="{{ route('catalog.index', ['group' => 'acessorios']) }}">🔧 Acessórios</a>
+                        <a class="nav-link @if ($group === 'maquinas') active @endif" href="{{ route('catalog.index', ['group' => 'maquinas']) }}"
+                           @if ($group === 'maquinas') aria-current="page" @endif>Máquinas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link @if ($group === 'acessorios') active @endif" href="{{ route('catalog.index', ['group' => 'acessorios']) }}"
+                           @if ($group === 'acessorios') aria-current="page" @endif>Acessórios</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('home') }}#como-funciona">Como funciona</a>
@@ -75,7 +84,7 @@
                         @if (! $isAdmin && Route::has('cart.index'))
                             <li class="nav-item">
                                 <a class="nav-link @if (request()->routeIs('cart.*')) active @endif" href="{{ route('cart.index') }}">
-                                    🛒 Carrinho
+                                    <x-icon name="cart" :size="18" class="me-1" />Carrinho
                                     @if ($cartCount > 0)
                                         <span class="badge rounded-pill cart-count ms-1">{{ $cartCount }}</span>
                                     @endif
@@ -105,7 +114,7 @@
 
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                👤 {{ $authUser->name }}
+                                <x-icon name="user" :size="18" class="me-1" />{{ $authUser->name }}
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 @if (Route::has('dashboard'))
@@ -144,8 +153,9 @@
     {{-- Zona de ponta a ponta antes do conteúdo (usada pela página inicial) --}}
     @yield('hero')
 
-    <main class="container py-4 flex-grow-1">
-        <x-flash />
+    <main class="container py-4 flex-grow-1" id="conteudo" tabindex="-1">
+        {{-- Páginas que mostram os erros junto aos campos definem @section('inline-errors') --}}
+        <x-flash :summary="! View::hasSection('inline-errors')" />
         @yield('content')
     </main>
 
@@ -190,7 +200,7 @@
                 </div>
             </div>
             <hr class="border-light opacity-25 my-4">
-            <div class="d-flex flex-wrap justify-content-between small opacity-75">
+            <div class="d-flex flex-wrap justify-content-between small text-white-75">
                 <span>© {{ date('Y') }} AgroRent</span>
                 <span>Projeto de Programação Web</span>
             </div>

@@ -44,7 +44,7 @@ $navbar-dark-active-color: $agro-wheat;
 $pagination-active-bg: $agro-green;
 $pagination-active-border-color: $agro-green;
 $form-check-input-checked-bg-color: $agro-green;
-$focus-ring-color: rgba($agro-leaf, .35);
+$focus-ring-color: rgba($agro-green, .45);
 
 @import 'bootstrap/scss/bootstrap';
 
@@ -59,9 +59,15 @@ $focus-ring-color: rgba($agro-leaf, .35);
 .agro-logo--dark .agro-logo__text { color: $agro-forest; }
 .agro-logo--dark .agro-logo__accent { color: $agro-green; }
 
+// ---------- 3b. Ícones (componente <x-icon>, em vez de emojis) ----------
+.agro-icon {
+    flex-shrink: 0;
+    vertical-align: -.2em;
+}
+
 // ---------- 4. Navbar e rodapé ----------
 .agro-navbar {
-    background: linear-gradient(90deg, $agro-forest, darken($agro-green, 4%));
+    background: linear-gradient(90deg, $agro-forest, darken($agro-green, 8%));
     border-bottom: 4px solid $agro-wheat;
 
     .nav-link { font-weight: 500; }
@@ -164,15 +170,102 @@ $focus-ring-color: rgba($agro-leaf, .35);
 }
 
 // ---------- 7. Cartões de máquinas ----------
+// O cartão inteiro é clicável (stretched-link no título); sobe um pouco ao passar o rato
 .machine-card {
+    background: #fff;
     transition: transform .15s ease, box-shadow .15s ease;
     border: 1px solid rgba($agro-forest, .08);
 
     &:hover { transform: translateY(-3px); box-shadow: 0 .75rem 1.5rem rgba($agro-forest, .12) !important; }
+    &:focus-within { box-shadow: 0 0 0 .25rem rgba($agro-green, .45) !important; }
 
-    .machine-card__img { position: relative; }
-    .machine-card__img img { object-fit: cover; height: 180px; width: 100%; }
+    .machine-card__img { position: relative; background: $agro-sprout; }
+    .machine-card__img img { object-fit: cover; height: 160px; width: 100%; display: block; }
     .machine-card__img .badge { position: absolute; top: .6rem; right: .6rem; }
+
+    .machine-card__title {
+        font-size: 1rem;
+        font-weight: 700;
+        margin-bottom: .25rem;
+
+        a { color: $agro-forest; text-decoration: none; }
+        a:focus-visible { outline: 0; }
+    }
+    .machine-card__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .15rem .75rem;
+        color: $agro-soil;
+        margin-bottom: 1rem;
+    }
+    .machine-card__total { color: $body-color; }
+    .machine-card__cta {
+        display: inline-flex;
+        align-items: center;
+        gap: .25rem;
+        margin-top: .75rem;
+        color: $agro-green;
+        font-weight: 600;
+    }
+    &:hover .machine-card__cta { text-decoration: underline; text-underline-offset: .2em; }
+}
+
+// Quem pede menos movimento no sistema não vê cartões a subir
+@media (prefers-reduced-motion: reduce) {
+    .machine-card, .category-tile, .home-category img, .home-category__arrow { transition: none !important; }
+    .machine-card:hover, .category-tile:hover { transform: none; }
+    .home-category:hover img, .home-category:hover .home-category__arrow { transform: none; }
+}
+
+// Filtros e barra de resultados do catálogo
+.catalog-filters legend { font-size: 1rem; }
+
+.catalog-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1rem;
+
+    .form-select { width: auto; }
+}
+
+// Filtros em uso: etiquetas que se tiram com um clique
+.catalog-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+}
+.catalog-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    min-height: 2.75rem;
+    padding: .35rem .6rem .35rem .9rem;
+    border-radius: 50rem;
+    background: $agro-sprout;
+    color: $agro-forest;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid rgba($agro-green, .25);
+
+    &:hover { background: darken($agro-sprout, 5%); color: $agro-forest; }
+}
+
+// Total do aluguer no detalhe: dias × preço = total
+.rental-quote {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: .75rem 1rem;
+    border-radius: $border-radius;
+    background: $agro-sprout;
+    color: $agro-forest;
+
+    strong { font-size: 1.35rem; font-weight: 800; }
 }
 
 .price-tag {
@@ -189,6 +282,7 @@ $focus-ring-color: rgba($agro-leaf, .35);
 
     .stat-card__value { font-size: 1.9rem; font-weight: 800; color: $agro-forest; line-height: 1.1; }
     .stat-card__label { color: $agro-soil; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+    .stat-card__icon { color: $agro-green; display: inline-flex; }
 
     &.stat-card--wheat { border-left-color: $agro-wheat; }
     &.stat-card--danger { border-left-color: $danger; }
@@ -211,10 +305,21 @@ $focus-ring-color: rgba($agro-leaf, .35);
 // Estado vazio (listas sem resultados)
 .empty-state {
     text-align: center;
+    align-items: center;
     padding: 3rem 1rem;
     color: $agro-soil;
 
-    .empty-state__icon { font-size: 2.5rem; }
+    // Ícone num círculo verde-claro
+    .empty-state__icon {
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: $agro-sprout;
+        color: $agro-green;
+    }
 }
 
 // Linha do tempo do aluguer (pendente → aprovado → ativo → devolvido)
@@ -333,28 +438,29 @@ $focus-ring-color: rgba($agro-leaf, .35);
     .home-stat__label { display: block; color: $agro-soil; font-size: .9rem; }
 }
 
+// Mosaico de categoria: imagem em cima e faixa verde com o nome por baixo (a faixa não tapa a imagem)
 .home-category {
     position: relative;
-    display: block;
-    height: 200px;
+    display: flex;
+    flex-direction: column;
+    background: $agro-forest;
     border-radius: $border-radius-lg;
     overflow: hidden;
     text-decoration: none;
     box-shadow: 0 .25rem 1rem rgba($agro-forest, .12);
 
-    img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+    img { width: 100%; height: 130px; object-fit: cover; transition: transform .3s ease; }
 
     .home-category__overlay {
-        position: absolute;
-        inset: auto 0 0 0;
+        position: relative;
         display: flex;
         align-items: center;
         gap: .75rem;
         padding: 1rem;
         color: #fff;
-        background: linear-gradient(0deg, rgba($agro-forest, .95), rgba($agro-forest, .55) 70%, transparent);
+        background: $agro-forest;
     }
-    .home-category__icon { font-size: 1.8rem; }
+    .home-category__icon { display: inline-flex; color: $agro-wheat; }
     .home-category__title { font-weight: 800; font-size: 1.15rem; }
     .home-category__count { font-size: .85rem; color: rgba(#fff, .85); }
     .home-category__arrow {
@@ -383,6 +489,7 @@ $focus-ring-color: rgba($agro-leaf, .35);
     box-shadow: 0 .125rem .5rem rgba($agro-forest, .06);
 
     .home-step__top { display: flex; justify-content: space-between; align-items: center; }
+    .home-step__icon { color: $agro-green; display: inline-flex; }
 }
 
 .home-cta {
@@ -402,4 +509,92 @@ $focus-ring-color: rgba($agro-leaf, .35);
     font-weight: 900;
     color: $agro-green;
     line-height: 1;
+}
+
+// Link "Saltar para o conteúdo" (só aparece com o foco do teclado)
+.skip-link {
+    position: absolute;
+    top: .5rem;
+    left: .5rem;
+    z-index: 2000;
+    padding: .5rem 1rem;
+    border-radius: $border-radius;
+    background: $agro-wheat;
+    color: $agro-forest;
+    font-weight: 700;
+}
+
+// ---------- 12. Catálogo (2.ª ronda) ----------
+// Caixa principal "Quando e onde precisa?"
+.catalog-search {
+    background: #fff;
+}
+
+// Paginação: "Página x de y" com botões grandes
+.catalog-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        min-height: 2.75rem;
+    }
+}
+.catalog-pagination__status { color: $agro-soil; font-weight: 600; }
+
+// Períodos ocupados no detalhe, junto às datas
+.busy-periods__item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .25rem 1rem;
+    padding: .5rem .75rem;
+    border-radius: $border-radius-sm;
+
+    & + & { border-top: 1px solid rgba($agro-forest, .08); }
+
+    &.is-overlap {
+        background: rgba($danger, .08);
+        color: darken($danger, 10%);
+        border-top-color: transparent;
+    }
+}
+
+// Foto (ou imagem de exemplo) do detalhe
+.machine-photo { height: 380px; }
+
+// Títulos sem linhas desequilibradas; parágrafos sem palavras sozinhas no fim
+.text-balance { text-wrap: balance; }
+.text-pretty { text-wrap: pretty; }
+
+// Badges de estado legíveis
+.badge { font-size: .875rem; }
+
+// No telemóvel: cartões horizontais (miniatura à esquerda) para a lista não ficar enorme
+@media (max-width: 575.98px) {
+    .machine-card {
+        flex-direction: row;
+
+        .machine-card__img { width: 6.5rem; flex-shrink: 0; }
+        .machine-card__img img { height: 100%; min-height: 8rem; }
+        .machine-card__img .badge { top: auto; bottom: .4rem; left: .25rem; right: .25rem; padding: .3em .2em; font-size: .8rem; white-space: normal; overflow-wrap: normal; }
+        .card-body { padding: .75rem 1rem; }
+        .machine-card__meta { margin-bottom: .5rem; }
+        .machine-card__cta { margin-top: .35rem; }
+    }
+    .machine-photo { height: 240px; }
+}
+
+// Notas dentro do cartão "Pedir esta máquina" (sem caixa, para não haver cartão dentro de cartão)
+.request-note {
+    display: flex;
+    gap: .5rem;
+    align-items: flex-start;
+
+    &--warning { color: $agro-soil; }
+    &--danger { color: darken($danger, 8%); }
 }

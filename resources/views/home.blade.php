@@ -5,11 +5,6 @@
 @use('Illuminate\Support\Str')
 
 @php
-    // Ícone de cada categoria (os que não estão na lista usam o trator)
-    $icons = [
-        'tratores' => '🚜', 'ceifeiras-debulhadoras' => '🌾', 'motocultivadores' => '⚙️',
-        'pulverizadores' => '💧', 'enfardadeiras' => '🧺', 'reboques' => '🛻',
-    ];
     $registerUrl = Route::has('register') ? route('register') : url('/login?screen_hint=signup');
 @endphp
 
@@ -20,15 +15,15 @@
         <div class="container position-relative">
             <div class="row">
                 <div class="col-lg-7 col-xl-6 py-5">
-                    <span class="badge home-hero__kicker mb-3">🌱 Aluguer agrícola nos Açores</span>
+                    <span class="badge home-hero__kicker mb-3">Aluguer agrícola nos Açores</span>
                     <h1 class="display-4 fw-bold text-white">A máquina certa, no dia certo.</h1>
                     <p class="lead text-white-75 mb-4">
                         Alugue tratores, ceifeiras e acessórios ao dia. Escolha as datas, junte tudo num só pedido
                         e levante na ilha mais perto de si.
                     </p>
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="{{ route('catalog.index', ['group' => 'maquinas']) }}" class="btn btn-warning btn-lg">🚜 Ver máquinas</a>
-                        <a href="{{ route('catalog.index', ['group' => 'acessorios']) }}" class="btn btn-outline-light btn-lg">🔧 Ver acessórios</a>
+                        <a href="{{ route('catalog.index', ['group' => 'maquinas']) }}" class="btn btn-warning btn-lg">Ver máquinas</a>
+                        <a href="{{ route('catalog.index', ['group' => 'acessorios']) }}" class="btn btn-outline-light btn-lg">Ver acessórios</a>
                     </div>
                     @guest
                         <p class="small text-white-75 mt-3 mb-0">
@@ -111,7 +106,7 @@
                         <h2 class="h3 mb-0">{{ $title }}</h2>
                         <p class="text-muted mb-0">{{ $subtitle }}</p>
                     </div>
-                    <a href="{{ route('catalog.index', ['group' => $group]) }}" class="btn btn-link fw-semibold">Ver tudo →</a>
+                    <a href="{{ route('catalog.index', ['group' => $group]) }}" class="btn btn-link fw-semibold d-inline-flex align-items-center gap-1">Ver tudo <x-icon name="arrow-right" :size="18" /></a>
                 </div>
                 <div class="row g-3">
                     @foreach ($list as $category)
@@ -121,12 +116,11 @@
                                 <img src="{{ asset(file_exists(public_path("images/placeholders/{$slug}.svg")) ? "images/placeholders/{$slug}.svg" : 'images/placeholders/maquina.svg') }}"
                                      alt="" loading="lazy">
                                 <div class="home-category__overlay">
-                                    <span class="home-category__icon" aria-hidden="true">{{ $icons[$slug] ?? '🚜' }}</span>
                                     <div>
                                         <div class="home-category__title">{{ $category->type }}</div>
                                         <div class="home-category__count">{{ $category->machines_count }} {{ $category->machines_count === 1 ? 'disponível para alugar' : 'para alugar' }}</div>
                                     </div>
-                                    <span class="home-category__arrow" aria-hidden="true">→</span>
+                                    <span class="home-category__arrow"><x-icon name="arrow-right" :size="18" /></span>
                                 </div>
                             </a>
                         </div>
@@ -144,7 +138,7 @@
                     <h2 class="h3 mb-0">Em destaque</h2>
                     <p class="text-muted mb-0">Disponíveis já, aos melhores preços por dia.</p>
                 </div>
-                <a href="{{ route('catalog.index') }}" class="btn btn-link fw-semibold">Ver catálogo →</a>
+                <a href="{{ route('catalog.index') }}" class="btn btn-link fw-semibold d-inline-flex align-items-center gap-1">Ver catálogo <x-icon name="arrow-right" :size="18" /></a>
             </div>
             <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
                 @foreach ($featured as $machine)
@@ -162,16 +156,16 @@
         </div>
         <div class="row g-4">
             @foreach ([
-                ['🔎', 'Escolha', 'Filtre por tipo, marca, ilha, preço e datas livres. Veja os períodos já ocupados.'],
-                ['🛒', 'Peça', 'Junte várias máquinas ao carrinho, cada uma com as suas datas, e submeta tudo de uma vez.'],
-                ['💶', 'Pague', 'O administrador aprova cada máquina. Primeiro paga, depois leva.'],
-                ['🚜', 'Levante e devolva', 'Levante na localização indicada e devolva a tempo para evitar penalizações.'],
+                ['search', 'Escolha', 'Filtre por tipo, marca, ilha, preço e datas livres. Veja os períodos já ocupados.'],
+                ['cart', 'Peça', 'Junte várias máquinas ao carrinho, cada uma com as suas datas, e submeta tudo de uma vez.'],
+                ['euro', 'Pague', 'O administrador aprova cada máquina. Primeiro paga, depois leva.'],
+                ['tractor', 'Levante e devolva', 'Levante na localização indicada e devolva a tempo para evitar penalizações.'],
             ] as [$icon, $stepTitle, $text])
                 <div class="col-sm-6 col-lg-3">
                     <div class="home-step h-100">
                         <div class="home-step__top">
                             <span class="step-number">{{ $loop->iteration }}</span>
-                            <span class="fs-3" aria-hidden="true">{{ $icon }}</span>
+                            <span class="home-step__icon"><x-icon :name="$icon" :size="28" /></span>
                         </div>
                         <h3 class="h6 mt-3">{{ $stepTitle }}</h3>
                         <p class="small text-muted mb-0">{{ $text }}</p>

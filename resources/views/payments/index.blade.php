@@ -9,7 +9,7 @@
     <x-page-header title="Os meus pagamentos" subtitle="Um pagamento por cada pedido" />
 
     @if ($payments->isEmpty())
-        <x-empty-state icon="💶" message="Ainda não tem pagamentos." />
+        <x-empty-state icon="euro" message="Ainda não tem pagamentos." />
     @else
         <div class="list-group mb-3">
             @foreach ($payments as $payment)

@@ -9,7 +9,7 @@
     <x-page-header title="Carrinho" subtitle="Escolha as máquinas e faça um só pedido" />
 
     @if ($items->isEmpty())
-        <x-empty-state icon="🛒" message="O carrinho está vazio.">
+        <x-empty-state icon="cart" message="O carrinho está vazio.">
             <a href="{{ route('catalog.index') }}" class="btn btn-primary">Ver máquinas</a>
         </x-empty-state>
     @else

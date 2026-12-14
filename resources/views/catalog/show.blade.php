@@ -6,6 +6,9 @@
 @use('App\Support\Format')
 @use('Illuminate\Support\Facades\Storage')
 
+{{-- Os erros das datas aparecem junto aos campos (não na lista do topo) --}}
+@section('inline-errors', true)
+
 @section('content')
     @php
         // URLs das fotografias; sem fotografias, mostra a imagem de exemplo da categoria
@@ -13,11 +16,17 @@
         if ($images->isEmpty()) {
             $images = collect([$machine->cover_image_url]);
         }
+        $hasPhoto = ! empty($machine->image_paths);
+        $loginUrl = Route::has('login') ? route('login') : url('/login');
+        // Datas a mostrar nos campos: o que foi escrito (se houve erro) ou as do link
+        $startValue = old('start_date', $stay['query']['start_date'] ?? request('start_date'));
+        $endValue = old('end_date', $stay['query']['end_date'] ?? request('end_date'));
     @endphp
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('catalog.index') }}">Máquinas</a></li>
+            {{-- Volta à pesquisa de onde o cliente veio, com os mesmos filtros --}}
+            <li class="breadcrumb-item"><a href="{{ $backUrl }}">Catálogo</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ $machine->display_name }}</li>
         </ol>
     </nav>
@@ -29,8 +38,8 @@
                 <div class="carousel-inner rounded">
                     @foreach ($images as $url)
                         <div class="carousel-item @if ($loop->first) active @endif">
-                            <img src="{{ $url }}" class="d-block w-100 object-fit-cover" style="height: 380px"
-                                 alt="{{ $machine->display_name }} — fotografia {{ $loop->iteration }}">
+                            <img src="{{ $url }}" class="d-block w-100 object-fit-cover machine-photo"
+                                 alt="{{ $hasPhoto ? $machine->display_name.' — fotografia '.$loop->iteration : '' }}">
                         </div>
                     @endforeach
                 </div>
@@ -49,92 +58,145 @@
 
         {{-- Características e pedido --}}
         <div class="col-lg-5">
-            <div class="card shadow-sm mb-4">
+            <div class="card mb-4">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
                         <h1 class="h4 mb-1">{{ $machine->display_name }}</h1>
-                        <span class="badge text-bg-{{ $machine->status->badge() }}">{{ $machine->status->label() }}</span>
+                        {{-- Com datas: livre/ocupada nessas datas. Sem datas: o estado de hoje --}}
+                        @if ($stay)
+                            <span class="badge {{ $conflict ? 'text-bg-danger' : 'text-bg-success' }}">
+                                {{ $conflict ? 'Ocupada nestas datas' : 'Livre nestas datas' }}
+                            </span>
+                        @else
+                            <x-status-badge :status="$machine->status" />
+                        @endif
                     </div>
-                    <p class="fs-4 fw-bold text-success mb-3">{{ Format::money($machine->daily_price) }} <span class="fs-6 fw-normal text-muted">/ dia</span></p>
+                    <p class="price-tag fs-4 mb-3">{{ Format::money($machine->daily_price) }} <small>/ dia</small></p>
 
-                    <dl class="row small mb-0">
+                    <dl class="row mb-0">
+                        <dt class="col-5">Onde levantar</dt>
+                        <dd class="col-7 d-flex align-items-start gap-1"><x-icon name="map-pin" :size="18" class="mt-1" />{{ $machine->location->label }}</dd>
                         <dt class="col-5">Categoria</dt>
                         <dd class="col-7">{{ $machine->equipmentModel->category->type }}</dd>
-                        <dt class="col-5">Marca</dt>
-                        <dd class="col-7">{{ $machine->equipmentModel->brand }}</dd>
-                        <dt class="col-5">Modelo</dt>
-                        <dd class="col-7">{{ $machine->equipmentModel->model_name }}</dd>
-                        <dt class="col-5">Matrícula</dt>
-                        <dd class="col-7">{{ $machine->license_plate }}</dd>
-                        <dt class="col-5">Localização</dt>
-                        <dd class="col-7">{{ $machine->location->name }}</dd>
+                        <dt class="col-5">Marca e modelo</dt>
+                        <dd class="col-7">{{ $machine->equipmentModel->brand }} {{ $machine->equipmentModel->model_name }}</dd>
+                        <dt class="col-5 text-body-secondary fw-normal">Matrícula</dt>
+                        <dd class="col-7 text-body-secondary">{{ $machine->license_plate }}</dd>
                     </dl>
+                    @if ($machine->equipmentModel->category->description)
+                        <p class="text-body-secondary text-pretty mt-3 mb-0">{{ $machine->equipmentModel->category->description }}</p>
+                    @endif
                 </div>
             </div>
 
-            {{-- Formulário "Adicionar ao carrinho": a rota cart.add é do Elemento C --}}
-            <div class="card shadow-sm">
+            <div class="card" id="pedir">
                 <div class="card-body">
-                    <h2 class="h6">Pedir esta máquina</h2>
+                    <h2 class="h5">Pedir esta máquina</h2>
+
+                    {{-- Em manutenção: só com uma manutenção registada a decorrer, e diz até quando --}}
+                    @if ($machine->status === MachineStatus::Manutencao && $currentMaintenance)
+                        <div class="request-note request-note--warning mb-3" role="note">
+                            <x-icon name="wrench" class="mt-1" />
+                            <div>
+                                <strong>Em manutenção até {{ Format::date($currentMaintenance->end_date) }}.</strong>
+                                Pode pedi-la para depois dessa data.
+                            </div>
+                        </div>
+                    @endif
 
                     @if ($machine->status === MachineStatus::Indisponivel)
-                        <p class="text-muted small mb-0">Esta máquina está indisponível de momento.</p>
-                    @elseif (Route::has('cart.add'))
-                        <form method="POST" action="{{ route('cart.add') }}">
-                            @csrf
-                            <input type="hidden" name="machine_id" value="{{ $machine->id }}">
-                            <div class="row g-2 mb-3">
-                                <div class="col-6">
-                                    <label for="start_date" class="form-label small">Início</label>
+                        <p class="text-body-secondary mb-0">Esta máquina está indisponível de momento.</p>
+                    @else
+                        {{-- 1.º passo: escolher as datas e ver o preço e a disponibilidade (GET, sem login) --}}
+                        <form method="GET" action="{{ route('catalog.show', $machine) }}#pedir" class="mb-3">
+                            <div class="row g-2 mb-2">
+                                <div class="col-sm-6">
+                                    <label for="start_date" class="form-label">De</label>
                                     <input type="date" name="start_date" id="start_date" min="{{ today()->toDateString() }}"
-                                           class="form-control form-control-sm @error('start_date') is-invalid @enderror"
-                                           value="{{ old('start_date', request('start_date')) }}" required>
-                                    @error('start_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                           class="form-control js-start-date @error('start_date') is-invalid @enderror"
+                                           value="{{ $startValue }}" required
+                                           @error('start_date') aria-describedby="start_date_error" @enderror>
+                                    @error('start_date') <div class="invalid-feedback" id="start_date_error">{{ $message }}</div> @enderror
                                 </div>
-                                <div class="col-6">
-                                    <label for="end_date" class="form-label small">Fim</label>
-                                    <input type="date" name="end_date" id="end_date" min="{{ today()->toDateString() }}"
-                                           class="form-control form-control-sm @error('end_date') is-invalid @enderror"
-                                           value="{{ old('end_date', request('end_date')) }}" required>
-                                    @error('end_date') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                <div class="col-sm-6">
+                                    <label for="end_date" class="form-label">Até</label>
+                                    <input type="date" name="end_date" id="end_date" min="{{ $startValue ?: today()->toDateString() }}"
+                                           class="form-control js-end-date @error('end_date') is-invalid @enderror"
+                                           value="{{ $endValue }}" required
+                                           @error('end_date') aria-describedby="end_date_error" @enderror>
+                                    @error('end_date') <div class="invalid-feedback" id="end_date_error">{{ $message }}</div> @enderror
                                 </div>
                             </div>
-                            <button type="submit" class="btn btn-success w-100">Adicionar ao carrinho</button>
+                            <button type="submit" class="btn {{ $stay ? 'btn-outline-primary' : 'btn-primary' }} w-100">
+                                {{ $stay ? 'Mudar datas' : 'Ver preço e disponibilidade' }}
+                            </button>
                         </form>
-                    @else
-                        <p class="text-muted small mb-0">Os pedidos de aluguer estarão disponíveis em breve.</p>
+
+                        @if ($conflict)
+                            {{-- Datas ocupadas: explica porquê e não deixa pedir --}}
+                            <div class="request-note request-note--danger" role="alert">
+                                <x-icon name="alert" class="mt-1" />
+                                <div>
+                                    <strong>{{ $conflict }}</strong>
+                                    Escolha outras datas; os períodos ocupados estão em baixo.
+                                </div>
+                            </div>
+                        @elseif ($total)
+                            {{-- Datas livres: total (dias × preço por dia) e o pedido --}}
+                            <div class="rental-quote mb-3">
+                                <span>{{ $stay['days'] }} {{ $stay['days'] === 1 ? 'dia' : 'dias' }} × {{ Format::money($machine->daily_price) }}</span>
+                                <strong>{{ Format::money($total) }}</strong>
+                            </div>
+
+                            @guest
+                                <a href="{{ $loginUrl }}" class="btn btn-warning btn-lg w-100">Entrar para pedir</a>
+                                <p class="form-text mb-0 mt-2">Precisa de uma conta grátis para pedir. Primeiro paga, depois levanta a máquina em {{ $machine->location->name }}.</p>
+                            @else
+                                {{-- 2.º passo: adicionar ao carrinho (rota cart.add do Elemento C) --}}
+                                @if (Route::has('cart.add'))
+                                    <form method="POST" action="{{ route('cart.add') }}">
+                                        @csrf
+                                        <input type="hidden" name="machine_id" value="{{ $machine->id }}">
+                                        <input type="hidden" name="start_date" value="{{ $stay['query']['start_date'] }}">
+                                        <input type="hidden" name="end_date" value="{{ $stay['query']['end_date'] }}">
+                                        <button type="submit" class="btn btn-primary btn-lg w-100 d-flex align-items-center justify-content-center gap-2">
+                                            <x-icon name="cart" /> Adicionar ao carrinho
+                                        </button>
+                                    </form>
+                                    <p class="form-text mb-0 mt-2">Primeiro paga, depois levanta a máquina em {{ $machine->location->name }}.</p>
+                                @else
+                                    <p class="text-body-secondary mb-0">Os pedidos de aluguer estarão disponíveis em breve.</p>
+                                @endif
+                            @endguest
+                        @else
+                            <p class="form-text mb-0">Escolha as duas datas para ver o preço total e se a máquina está livre.</p>
+                        @endif
                     @endif
+
+                    {{-- Períodos ocupados, junto às datas; com datas escolhidas, destaca os que se sobrepõem --}}
+                    <div class="busy-periods mt-4" id="periodos-ocupados">
+                        <h3 class="h6">Períodos ocupados</h3>
+                        @if ($blockedPeriods->isEmpty())
+                            <p class="text-body-secondary mb-0">Sem períodos ocupados: está livre nas próximas datas.</p>
+                        @else
+                            <ul class="list-unstyled mb-0">
+                                @foreach ($blockedPeriods as $period)
+                                    <li class="busy-periods__item @if ($period['overlaps']) is-overlap @endif">
+                                        <span>{{ Format::date($period['start']) }} – {{ Format::date($period['end']) }}</span>
+                                        <span>
+                                            {{ $period['reason'] }}
+                                            @if ($period['overlaps'])
+                                                <strong class="ms-1">· coincide com as suas datas</strong>
+                                            @endif
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-
-    {{-- Períodos ocupados (alugueres aprovados/ativos e manutenções), de hoje em diante --}}
-    <section class="mt-4">
-        <h2 class="h5">Períodos ocupados</h2>
-        @if ($blockedPeriods->isEmpty())
-            <p class="text-muted">Sem períodos ocupados: a máquina está livre nas próximas datas.</p>
-        @else
-            <div class="table-responsive">
-                <table class="table table-sm bg-white shadow-sm">
-                    <thead>
-                        <tr>
-                            <th>De</th>
-                            <th>Até</th>
-                            <th>Motivo</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($blockedPeriods as $period)
-                            <tr>
-                                <td>{{ Format::date($period['start']) }}</td>
-                                <td>{{ Format::date($period['end']) }}</td>
-                                <td>{{ $period['reason'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </section>
 @endsection
+

@@ -22,16 +22,16 @@
     {{-- Números principais --}}
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3">
-            <x-stat-card label="Máquinas" :value="array_sum($machinesByStatus)" icon="🚜" />
+            <x-stat-card label="Máquinas" :value="array_sum($machinesByStatus)" icon="tractor" />
         </div>
         <div class="col-sm-6 col-xl-3">
-            <x-stat-card label="Alugueres ativos" :value="$activeRentalsCount" icon="🌾" variant="info" />
+            <x-stat-card label="Alugueres ativos" :value="$activeRentalsCount" icon="wheat" variant="info" />
         </div>
         <div class="col-sm-6 col-xl-3">
-            <x-stat-card label="Pedidos pendentes" :value="$pendingRentalsCount" icon="⏳" variant="wheat" />
+            <x-stat-card label="Pedidos pendentes" :value="$pendingRentalsCount" icon="calendar" variant="wheat" />
         </div>
         <div class="col-sm-6 col-xl-3">
-            <x-stat-card label="Receita (pagamentos pagos)" :value="Format::money($revenue)" icon="💶" />
+            <x-stat-card label="Receita (pagamentos pagos)" :value="Format::money($revenue)" icon="euro" />
         </div>
     </div>
 
@@ -64,7 +64,7 @@
                     <span class="badge text-bg-danger">{{ $overdueRentals->count() }}</span>
                 </div>
                 @if ($overdueRentals->isEmpty())
-                    <div class="card-body text-muted">Não há devoluções em atraso. 🌱</div>
+                    <div class="card-body text-muted">Não há devoluções em atraso.</div>
                 @else
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0">

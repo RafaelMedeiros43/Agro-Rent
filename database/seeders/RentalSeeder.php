@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\MachineStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\RentalStatus;
 use App\Models\Machine;
@@ -35,7 +36,8 @@ class RentalSeeder extends Seeder
     {
         $this->today = today();
 
-        $machines = Machine::all();
+        // As máquinas "Em manutenção" têm uma manutenção a decorrer (MachineSeeder): não recebem alugueres
+        $machines = Machine::where('status', '!=', MachineStatus::Manutencao)->get();
         $demo = User::where('email', env('DEMO_CLIENT_EMAIL'))->first();
         // Clientes = todos menos o admin (quando o A tiver os papéis, pode filtrar-se pelo papel "cliente")
         $clients = User::query()

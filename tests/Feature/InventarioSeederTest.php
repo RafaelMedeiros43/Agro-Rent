@@ -115,6 +115,21 @@ class InventarioSeederTest extends TestCase
         $this->assertTrue($firstStatuses->every(fn ($s) => $s === MachineStatus::Disponivel));
     }
 
+    public function test_maquinas_em_manutencao_tem_uma_manutencao_a_decorrer(): void
+    {
+        $this->seedInventory();
+
+        // O estado "Em manutenção" tem de bater certo com o histórico: há uma manutenção que inclui hoje
+        $inMaintenance = Machine::where('status', MachineStatus::Manutencao)->get();
+        $this->assertNotEmpty($inMaintenance);
+        foreach ($inMaintenance as $machine) {
+            $this->assertTrue(
+                $machine->maintenanceLogs()->whereDate('start_date', '<=', today())->whereDate('end_date', '>=', today())->exists(),
+                "A máquina {$machine->id} está em manutenção sem manutenção registada"
+            );
+        }
+    }
+
     public function test_manutencoes_ficam_fora_da_janela_dos_alugueres(): void
     {
         $this->seedInventory();
@@ -125,9 +140,11 @@ class InventarioSeederTest extends TestCase
         $this->assertTrue(MaintenanceLog::where('start_date', '>', today())->exists());
 
         // O RentalSeeder cria alugueres entre hoje − 90 e hoje + 66 dias: nenhuma manutenção pode tocar nesse período
+        // (exceto as das máquinas "Em manutenção", que não recebem alugueres)
         $windowStart = today()->subDays(90);
         $windowEnd = today()->addDays(66);
-        $overlapping = MaintenanceLog::whereDate('start_date', '<=', $windowEnd)
+        $overlapping = MaintenanceLog::whereHas('machine', fn ($q) => $q->where('status', '!=', MachineStatus::Manutencao))
+            ->whereDate('start_date', '<=', $windowEnd)
             ->whereDate('end_date', '>=', $windowStart)
             ->count();
         $this->assertSame(0, $overlapping);

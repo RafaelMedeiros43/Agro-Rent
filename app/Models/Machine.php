@@ -88,6 +88,11 @@ class Machine extends Model
             ->when($filters['category_id'] ?? null, fn (Builder $q, $id) => $q->whereHas('equipmentModel', fn (Builder $m) => $m->where('category_id', $id)))
             ->when($filters['brand'] ?? null, fn (Builder $q, $brand) => $q->whereHas('equipmentModel', fn (Builder $m) => $m->where('brand', $brand)))
             ->when($filters['equipment_model_id'] ?? null, fn (Builder $q, $id) => $q->where('equipment_model_id', $id))
+            // Ilha: todas as localizações dessa ilha (Location::ISLANDS)
+            ->when($filters['island'] ?? null, fn (Builder $q, $island) => $q->whereHas(
+                'location',
+                fn (Builder $l) => $l->whereIn('name', array_keys(Location::ISLANDS, $island, true))
+            ))
             ->when($filters['location_id'] ?? null, fn (Builder $q, $id) => $q->where('location_id', $id))
             ->when($filters['min_price'] ?? null, fn (Builder $q, $min) => $q->where('daily_price', '>=', $min))
             ->when($filters['max_price'] ?? null, fn (Builder $q, $max) => $q->where('daily_price', '<=', $max))

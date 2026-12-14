@@ -22,7 +22,7 @@
     </form>
 
     @if ($users->isEmpty())
-        <x-empty-state icon="👤" message="Nenhum utilizador encontrado." />
+        <x-empty-state icon="user" message="Nenhum utilizador encontrado." />
     @else
         <div class="table-responsive">
             <table class="table table-hover align-middle bg-white">

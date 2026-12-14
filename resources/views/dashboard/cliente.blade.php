@@ -16,13 +16,13 @@
 
     <div class="row g-3 mb-4">
         <div class="col-sm-4">
-            <x-stat-card label="Em curso" :value="$active->count()" icon="🚜" variant="info" />
+            <x-stat-card label="Em curso" :value="$active->count()" icon="tractor" variant="info" />
         </div>
         <div class="col-sm-4">
-            <x-stat-card label="À espera de aprovação" :value="$pending->count()" icon="⏳" variant="wheat" />
+            <x-stat-card label="À espera de aprovação" :value="$pending->count()" icon="calendar" variant="wheat" />
         </div>
         <div class="col-sm-4">
-            <x-stat-card label="Concluídos" :value="$past->count()" icon="🌾" />
+            <x-stat-card label="Concluídos" :value="$past->count()" icon="wheat" />
         </div>
     </div>
 

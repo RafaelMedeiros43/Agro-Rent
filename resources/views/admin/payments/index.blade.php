@@ -25,7 +25,7 @@
     </form>
 
     @if ($payments->isEmpty())
-        <x-empty-state icon="💶" message="Não há pagamentos." />
+        <x-empty-state icon="euro" message="Não há pagamentos." />
     @else
         <div class="table-responsive">
             <table class="table table-hover align-middle bg-white">

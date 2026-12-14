@@ -86,6 +86,12 @@ class MachineSeeder extends Seeder
      */
     private function seedMaintenance(Machine $machine, int $index): void
     {
+        // Máquina "Em manutenção": tem uma manutenção a decorrer (começou há 0–3 dias, acaba daqui a 4–12).
+        // Estas máquinas não recebem alugueres no RentalSeeder, por isso não há conflitos.
+        if ($machine->status === MachineStatus::Manutencao) {
+            $this->createLog($machine, today()->subDays(rand(0, 3)), rand(4, 12));
+        }
+
         // Cerca de 1 em cada 3 máquinas tem histórico
         if ($index % 3 === 0) {
             $count = rand(1, 2);

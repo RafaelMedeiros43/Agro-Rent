@@ -1,5 +1,5 @@
 {{--
-    Cartão de número do dashboard (KPI). Uso: <x-stat-card label="Alugueres ativos" :value="12" icon="🚜" variant="wheat" />
+    Cartão de número do dashboard (KPI). Uso: <x-stat-card label="Alugueres ativos" :value="12" icon="tractor" variant="wheat" />
     variant: (vazio) verde, wheat amarelo, danger vermelho, info azul.
 --}}
 @props(['label', 'value', 'icon' => null, 'variant' => null])
@@ -11,7 +11,7 @@
             <div class="stat-card__label">{{ $label }}</div>
         </div>
         @if ($icon)
-            <span class="fs-2" aria-hidden="true">{{ $icon }}</span>
+            <span class="stat-card__icon"><x-icon :name="$icon" :size="26" /></span>
         @endif
     </div>
 </div>

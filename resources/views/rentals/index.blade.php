@@ -12,7 +12,7 @@
     </x-page-header>
 
     @if ($rentals->isEmpty())
-        <x-empty-state icon="🚜" message="Ainda não tem alugueres." />
+        <x-empty-state icon="tractor" message="Ainda não tem alugueres." />
     @else
         <div class="row row-cols-1 row-cols-md-2 g-3 mb-3">
             @foreach ($rentals as $rental)

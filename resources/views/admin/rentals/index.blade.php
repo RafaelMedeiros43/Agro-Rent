@@ -32,7 +32,7 @@
     </form>
 
     @if ($rentals->isEmpty())
-        <x-empty-state icon="📋" message="Não há alugueres." />
+        <x-empty-state icon="clipboard" message="Não há alugueres." />
     @else
         <div class="table-responsive">
             <table class="table table-hover align-middle bg-white">
