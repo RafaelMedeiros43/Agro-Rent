@@ -36,7 +36,7 @@ class CatalogFilterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // "maquinas" ou "acessorios" (botões da navbar); vazio = tudo
+            // "maquinas" ou "acessorios" (abas do catálogo); vazio = tudo. category_id é uma subcategoria do grupo
             'group' => ['nullable', 'in:maquinas,acessorios'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'brand' => ['nullable', 'string', 'max:100'],

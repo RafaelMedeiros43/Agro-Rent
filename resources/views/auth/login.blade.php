@@ -19,10 +19,10 @@
                             <label class="form-check-label" for="remember">Manter sessão iniciada</label>
                         </div>
 
-                        <button type="submit" class="btn btn-success w-100">Entrar</button>
+                        <button type="submit" class="btn btn-primary w-100">Entrar</button>
                     </form>
 
-                    <div class="d-flex justify-content-between mt-3 small">
+                    <div class="d-flex justify-content-between mt-3">
                         <a href="{{ route('password.request') }}">Esqueci-me da palavra-passe</a>
                         <a href="{{ route('register') }}">Criar conta</a>
                     </div>

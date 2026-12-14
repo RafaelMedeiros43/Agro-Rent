@@ -13,6 +13,8 @@ use App\Models\Rental;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 /**
@@ -34,6 +36,25 @@ class CatalogTest extends TestCase
     private function idsOnPage($response): array
     {
         return $response->viewData('machines')->pluck('id')->sort()->values()->all();
+    }
+
+    // Pedaço do HTML desde $start até ao primeiro $end que vem a seguir ('' se $start não existir)
+    private function htmlBetween(string $html, string $start, string $end): string
+    {
+        $from = strpos($html, $start);
+        if ($from === false) {
+            return '';
+        }
+
+        $to = strpos($html, $end, $from);
+
+        return $to === false ? substr($html, $from) : substr($html, $from, $to - $from);
+    }
+
+    // O link com este texto está marcado como o ativo (aria-current="page")? Pode ter um ícone antes do texto.
+    private function assertActiveLink(string $html, string $text): void
+    {
+        $this->assertMatchesRegularExpression('/<a[^>]*aria-current="page"[^>]*>(?:(?!<\/a>).)*?'.preg_quote($text, '/').'\s*<\/a>/su', $html);
     }
 
     public function test_catalog_paginates_12(): void
@@ -355,7 +376,218 @@ class CatalogTest extends TestCase
         $count = count(DB::getQueryLog());
         DB::disableQueryLog();
 
-        // Sem o problema N+1: o número de queries não cresce com o número de máquinas
-        $this->assertLessThanOrEqual(8, $count, "Foram feitas {$count} queries");
+        // Sem o problema N+1: o número de queries não cresce com o número de máquinas.
+        // (9 = as 8 de antes + 1 COUNT para a etiqueta das datas dizer quantos resultados há sem elas)
+        $this->assertLessThanOrEqual(9, $count, "Foram feitas {$count} queries");
+    }
+
+    public function test_header_has_no_links_to_machines_or_accessories(): void
+    {
+        $html = $this->get(route('catalog.index'))->assertOk()->getContent();
+
+        // Na navbar só ficam "Catálogo" e "Como funciona"; Máquinas/Acessórios passam a ser abas do catálogo
+        $navbar = $this->htmlBetween($html, 'agro-navbar__center', '</ul>');
+        $this->assertNotSame('', $navbar);
+        $this->assertStringNotContainsString('group=maquinas', $navbar);
+        $this->assertStringNotContainsString('group=acessorios', $navbar);
+    }
+
+    public function test_catalog_has_type_tabs_with_the_active_one_marked(): void
+    {
+        // Sem grupo: a aba ativa é "Tudo"
+        $html = $this->get(route('catalog.index'))->assertOk()->getContent();
+        $tabs = $this->htmlBetween($html, 'aria-label="Tipo de equipamento"', '</nav>');
+        $this->assertStringContainsString('group=maquinas', $tabs);
+        $this->assertStringContainsString('group=acessorios', $tabs);
+        $this->assertActiveLink($tabs, 'Tudo');
+
+        // Com "acessorios": a aba ativa é "Acessórios"
+        $html = $this->get(route('catalog.index', ['group' => 'acessorios']))->getContent();
+        $this->assertActiveLink($this->htmlBetween($html, 'aria-label="Tipo de equipamento"', '</nav>'), 'Acessórios');
+    }
+
+    public function test_subcategory_tabs_only_appear_with_a_group_and_only_list_that_group(): void
+    {
+        $tratores = Category::factory()->create(['type' => 'Tratores']);
+        Category::factory()->accessory()->create(['type' => 'Reboques']);
+
+        // Sem grupo: não há abas de subcategoria
+        $this->get(route('catalog.index'))->assertDontSee('aria-label="Subcategoria"', false);
+
+        // Em "Máquinas": "Todas" + Tratores, sem Reboques
+        $response = $this->get(route('catalog.index', ['group' => 'maquinas']));
+        $this->assertEquals([$tratores->id], $response->viewData('categories')->pluck('id')->all());
+        $subtabs = $this->htmlBetween($response->getContent(), 'aria-label="Subcategoria"', '</nav>');
+        $this->assertStringContainsString('Tratores', $subtabs);
+        $this->assertStringNotContainsString('Reboques', $subtabs);
+        $this->assertActiveLink($subtabs, 'Todas');
+
+        // Com a subcategoria escolhida, é essa a ativa
+        $response = $this->get(route('catalog.index', ['group' => 'maquinas', 'category_id' => $tratores->id]));
+        $this->assertActiveLink($this->htmlBetween($response->getContent(), 'aria-label="Subcategoria"', '</nav>'), 'Tratores');
+    }
+
+    public function test_category_without_group_infers_the_group(): void
+    {
+        $reboques = Category::factory()->accessory()->create(['type' => 'Reboques']);
+        $reboque = Machine::factory()->for(EquipmentModel::factory()->for($reboques))->create();
+        Category::factory()->create(['type' => 'Tratores']);
+
+        $response = $this->get(route('catalog.index', ['category_id' => $reboques->id]))->assertOk();
+
+        // O grupo vem da categoria, para as abas mostrarem "Acessórios" > "Reboques"
+        $this->assertSame('acessorios', $response->viewData('filters')['group']);
+        $this->assertEquals([$reboques->id], $response->viewData('categories')->pluck('id')->all());
+        $this->assertSame([$reboque->id], $this->idsOnPage($response));
+    }
+
+    public function test_category_of_the_other_group_is_ignored(): void
+    {
+        $reboques = Category::factory()->accessory()->create(['type' => 'Reboques']);
+        $trator = Machine::factory()->for(EquipmentModel::factory()->for(Category::factory()))->create();
+        Machine::factory()->for(EquipmentModel::factory()->for($reboques))->create();
+
+        // "Máquinas" com uma categoria de acessórios: fica só o grupo (em vez de zero resultados)
+        $response = $this->get(route('catalog.index', ['group' => 'maquinas', 'category_id' => $reboques->id]))->assertOk();
+
+        $this->assertArrayNotHasKey('category_id', $response->viewData('filters'));
+        $this->assertSame('maquinas', $response->viewData('filters')['group']);
+        $this->assertSame([$trator->id], $this->idsOnPage($response));
+    }
+
+    public function test_active_filters_have_no_group_or_category_chips(): void
+    {
+        $tratores = Category::factory()->create(['type' => 'Tratores']);
+
+        $response = $this->get(route('catalog.index', ['group' => 'maquinas', 'category_id' => $tratores->id, 'min_price' => 10]));
+
+        // O grupo e a subcategoria já se veem nas abas; só fica a etiqueta do preço
+        $labels = collect($response->viewData('activeFilters'))->pluck('label')->all();
+        $this->assertSame(['desde 10,00 €/dia'], $labels);
+    }
+
+    public function test_show_page_without_dates_says_busy_until_when_rented_today(): void
+    {
+        $machine = Machine::factory()->create();
+        // Dois alugueres seguidos (31/12–03/01 e 04/01–06/01): só fica livre a 07/01
+        Rental::factory()->for($machine)->status(RentalStatus::Ativo)->between('2026-12-31', '2027-01-03')->create();
+        Rental::factory()->for($machine)->status(RentalStatus::Aprovado)->between('2027-01-04', '2027-01-06')->create();
+
+        $response = $this->get(route('catalog.show', $machine))->assertOk();
+
+        // O badge não diz "Disponível" quando há um aluguer a decorrer hoje
+        $response->assertSee('Ocupada até 06/01/2027')
+            ->assertDontSee('>Disponível<', false)
+            ->assertSeeText('Próxima data livre: 07/01/2027');
+        $this->assertSame('2027-01-07', $response->viewData('nextFreeDate')->toDateString());
+    }
+
+    public function test_show_page_without_dates_shows_status_when_free_today(): void
+    {
+        $machine = Machine::factory()->create();
+        Rental::factory()->for($machine)->status(RentalStatus::Aprovado)->between('2027-01-10', '2027-01-12')->create();
+
+        $this->get(route('catalog.show', $machine))
+            ->assertOk()
+            ->assertSee('>Disponível<', false)
+            ->assertDontSee('Ocupada até')
+            ->assertDontSee('Próxima data livre');
+    }
+
+    public function test_show_page_keeps_unavailable_badge(): void
+    {
+        $machine = Machine::factory()->status(MachineStatus::Indisponivel)->create();
+        Rental::factory()->for($machine)->status(RentalStatus::Ativo)->between('2026-12-31', '2027-01-03')->create();
+
+        $this->get(route('catalog.show', $machine))->assertOk()->assertSee('>Indisponível<', false)->assertDontSee('Ocupada até');
+    }
+
+    public function test_conflict_shows_first_free_date_and_link_to_other_machines(): void
+    {
+        $category = Category::factory()->accessory()->create();
+        $machine = Machine::factory()->for(EquipmentModel::factory()->for($category))->create();
+        Rental::factory()->for($machine)->status(RentalStatus::Aprovado)->between('2027-01-12', '2027-01-20')->create();
+        MaintenanceLog::factory()->for($machine)->create(['start_date' => '2027-01-22', 'end_date' => '2027-01-22']);
+
+        // 3 dias a partir de 10/01: o dia 21/01 sozinho não chega, por isso a primeira data que serve é 23/01
+        $response = $this->get(route('catalog.show', [$machine, 'start_date' => '2027-01-10', 'end_date' => '2027-01-12']))
+            ->assertOk()
+            ->assertSeeText('Primeira data livre: 23/01/2027')
+            ->assertSee('Ver outras máquinas livres nestas datas');
+
+        $link = route('catalog.index', ['start_date' => '2027-01-10', 'end_date' => '2027-01-12', 'category_id' => $category->id, 'group' => 'acessorios']);
+        $response->assertSee(e($link), false);
+    }
+
+    public function test_conflict_message_for_a_single_day(): void
+    {
+        $machine = Machine::factory()->create();
+        Rental::factory()->for($machine)->status(RentalStatus::Aprovado)->between('2027-01-17', '2027-01-17')->create();
+
+        $this->get(route('catalog.show', [$machine, 'start_date' => '2027-01-15', 'end_date' => '2027-01-18']))
+            ->assertSee('A máquina já está alugada no dia 17/01/2027.');
+    }
+
+    public function test_date_inputs_start_after_current_maintenance(): void
+    {
+        $machine = Machine::factory()->status(MachineStatus::Manutencao)->create();
+        MaintenanceLog::factory()->for($machine)->create(['start_date' => '2026-12-30', 'end_date' => '2027-01-05']);
+
+        $this->get(route('catalog.show', $machine))
+            ->assertSee('min="2027-01-06"', false)
+            ->assertDontSee('min="2027-01-01"', false);
+    }
+
+    public function test_show_page_hides_the_license_plate(): void
+    {
+        $machine = Machine::factory()->create(['license_plate' => 'ZZ-99-ZZ']);
+
+        $this->get(route('catalog.show', $machine))->assertDontSee('Matrícula')->assertDontSee('ZZ-99-ZZ');
+    }
+
+    public function test_show_page_offers_to_clear_the_dates(): void
+    {
+        $machine = Machine::factory()->create();
+
+        $this->get(route('catalog.show', $machine))->assertDontSee('Limpar datas');
+        $this->get(route('catalog.show', [$machine, 'start_date' => '2027-01-10', 'end_date' => '2027-01-12']))
+            ->assertSee('Limpar datas')
+            ->assertSee('href="'.route('catalog.show', $machine).'"', false);
+    }
+
+    public function test_date_inputs_with_errors_are_marked_invalid(): void
+    {
+        $machine = Machine::factory()->create();
+        $errors = (new ViewErrorBag)->put('default', new MessageBag(['start_date' => 'Data inválida.']));
+
+        $this->withSession(['errors' => $errors])
+            ->get(route('catalog.show', $machine))
+            ->assertSee('aria-invalid="true"', false);
+    }
+
+    public function test_machines_in_maintenance_come_after_available_ones(): void
+    {
+        $unavailable = Machine::factory()->status(MachineStatus::Indisponivel)->create(['daily_price' => 5]);
+        $maintenance = Machine::factory()->status(MachineStatus::Manutencao)->create(['daily_price' => 10]);
+        $available = Machine::factory()->create(['daily_price' => 300]);
+
+        $ids = $this->get(route('catalog.index'))->viewData('machines')->pluck('id')->all();
+        $this->assertSame([$available->id, $maintenance->id, $unavailable->id], $ids);
+    }
+
+    public function test_active_filters_say_how_many_results_without_them(): void
+    {
+        $kubota = EquipmentModel::factory()->create(['brand' => 'Kubota']);
+        Machine::factory()->for($kubota)->create(['daily_price' => 50]);
+        Machine::factory()->for($kubota)->create(['daily_price' => 500]);
+        Machine::factory()->for(EquipmentModel::factory()->create(['brand' => 'Fendt']))->create(['daily_price' => 40]);
+        Machine::factory()->for(EquipmentModel::factory()->create(['brand' => 'Fendt']))->create(['daily_price' => 400]);
+
+        $filters = collect($this->get(route('catalog.index', ['brand' => 'Kubota', 'max_price' => 100]))->viewData('activeFilters'))
+            ->keyBy('label');
+
+        // Sem a marca: as duas baratas; sem o preço máximo: as duas Kubota
+        $this->assertSame(2, $filters['Kubota']['count']);
+        $this->assertSame(2, $filters['até 100,00 €/dia']['count']);
     }
 }

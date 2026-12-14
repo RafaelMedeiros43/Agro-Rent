@@ -88,7 +88,7 @@ class AvailabilityServiceTest extends TestCase
         MaintenanceLog::factory()->for($machine)->create(['start_date' => '2027-01-11', 'end_date' => '2027-01-11']);
 
         $this->assertSame(
-            'A máquina está em manutenção entre 11/01/2027 e 11/01/2027.',
+            'A máquina está em manutenção no dia 11/01/2027.',
             $this->conflict($machine, '2027-01-10', '2027-01-12')
         );
     }

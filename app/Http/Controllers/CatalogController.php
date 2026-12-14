@@ -12,6 +12,7 @@ use App\Services\AvailabilityService;
 use App\Services\RentalService;
 use App\Support\Format;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -31,13 +32,31 @@ class CatalogController extends Controller
     {
         $filters = $request->validated();
 
+        // A subcategoria (category_id) pertence sempre a um grupo: Máquinas ou Acessórios
+        if (isset($filters['category_id'])) {
+            $categoryGroup = Category::find($filters['category_id'])->is_accessory ? 'acessorios' : 'maquinas';
+
+            if (! isset($filters['group'])) {
+                // Só veio a subcategoria (ex.: link antigo): o grupo tira-se dela, para as abas ficarem certas
+                $filters['group'] = $categoryGroup;
+            } elseif ($filters['group'] !== $categoryGroup) {
+                // Subcategoria de outro grupo (ex.: "Máquinas" + "Reboques"): ignora-se a subcategoria
+                // e mostra-se o grupo inteiro, em vez de uma lista vazia que confundia o cliente
+                unset($filters['category_id']);
+            }
+        }
+
         $machines = Machine::query()
             // Carrega já o modelo, a categoria e a localização (evita uma query por máquina: N+1)
             ->with(['equipmentModel.category', 'location'])
             // Filtros (Machine::scopeFilter, partilhado com a API)
             ->filter($filters)
-            // As indisponíveis ficam no fim: o cliente vê primeiro o que pode alugar
-            ->orderByRaw('status = ?', [MachineStatus::Indisponivel->value])
+            // Primeiro as disponíveis, depois as em manutenção e no fim as indisponíveis:
+            // o cliente vê primeiro o que pode alugar já
+            ->orderByRaw('CASE status WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', [
+                MachineStatus::Disponivel->value,
+                MachineStatus::Manutencao->value,
+            ])
             // Ordem escolhida pelo cliente; por omissão, o preço mais baixo primeiro
             ->when(($filters['sort'] ?? 'preco') === 'preco', fn ($q) => $q->orderBy('daily_price'))
             ->when(($filters['sort'] ?? null) === 'preco_desc', fn ($q) => $q->orderByDesc('daily_price'))
@@ -51,7 +70,7 @@ class CatalogController extends Controller
         $equipmentModels = isset($filters['brand']) ? $allModels->where('brand', $filters['brand'])->values() : $allModels;
 
         $categories = Category::query()
-            // Em "Máquinas" ou "Acessórios", o filtro de categoria só mostra as categorias desse grupo
+            // Subcategorias para as abas: em "Máquinas" ou "Acessórios" só as desse grupo
             ->when($filters['group'] ?? null, fn ($q, $group) => $q->where('is_accessory', $group === 'acessorios'))
             ->orderBy('type')
             ->get();
@@ -69,7 +88,7 @@ class CatalogController extends Controller
                 ? $locations->filter(fn ($l) => $l->island === $filters['island'])->values()
                 : $locations,
             'stay' => $this->stay($filters['start_date'] ?? null, $filters['end_date'] ?? null),
-            'activeFilters' => $this->activeFilters($filters, $categories, $allModels, $locations),
+            'activeFilters' => $this->activeFilters($filters, $allModels, $locations),
         ]);
     }
 
@@ -91,12 +110,38 @@ class CatalogController extends Controller
             ->orderByDesc('end_date')
             ->first();
 
+        $blockedPeriods = $this->blockedPeriods($machine, $stay);
+
+        // Primeiro dia livre a partir de hoje. Se for depois de hoje, a máquina está ocupada hoje
+        // (aluguer ou manutenção) e o badge diz "Ocupada até ..." em vez do estado da frota.
+        $freeFrom = $this->firstFreeDay($blockedPeriods, today());
+        $busyUntil = $freeFrom->gt(today()) ? $freeFrom->copy()->subDay() : null;
+
+        // "Primeira data livre": com datas em conflito, o primeiro dia (desde o início pedido)
+        // em que cabem os mesmos dias seguidos; sem datas, o primeiro dia livre desde hoje.
+        // Uma máquina indisponível não tem data livre.
+        $nextFreeDate = null;
+        if ($machine->status !== MachineStatus::Indisponivel) {
+            $nextFreeDate = $stay && $conflict
+                ? $this->firstFreeDay($blockedPeriods, $stay['start'], $stay['days'])
+                : $freeFrom;
+        }
+
         return view('catalog.show', [
             'machine' => $machine,
-            'blockedPeriods' => $this->blockedPeriods($machine, $stay),
+            'blockedPeriods' => $blockedPeriods,
             'stay' => $stay,
             'conflict' => $conflict,
             'currentMaintenance' => $currentMaintenance,
+            'busyUntil' => $busyUntil,
+            'nextFreeDate' => $nextFreeDate,
+            // Os campos das datas não deixam escolher dias antes do primeiro dia livre
+            'minDate' => $freeFrom->toDateString(),
+            // Com conflito: as outras máquinas da mesma categoria livres nessas datas
+            'otherMachinesUrl' => $stay && $conflict ? route('catalog.index', $stay['query'] + [
+                'category_id' => $machine->equipmentModel->category_id,
+                'group' => $machine->equipmentModel->category->is_accessory ? 'acessorios' : 'maquinas',
+            ]) : null,
             // Só há total quando as datas estão livres
             'total' => $stay && ! $conflict ? $this->rentals->priceFor($machine, $stay['start'], $stay['end']) : null,
             // "Voltar" leva à pesquisa de onde o cliente veio (com os filtros), ou ao catálogo
@@ -137,11 +182,11 @@ class CatalogController extends Controller
     /**
      * Filtros ativos, para mostrar como etiquetas que se podem tirar:
      * cada um com o texto e o URL da mesma pesquisa sem esse filtro.
+     * O grupo e a subcategoria não entram: já se veem (e mudam-se) nas abas por cima da lista.
      */
-    private function activeFilters(array $filters, Collection $categories, Collection $models, Collection $locations): array
+    private function activeFilters(array $filters, Collection $models, Collection $locations): array
     {
         $labels = [
-            'category_id' => fn ($id) => $categories->firstWhere('id', $id)?->type,
             'island' => fn ($island) => "ilha: {$island}",
             'brand' => fn ($brand) => $brand,
             'equipment_model_id' => fn ($id) => ($m = $models->firstWhere('id', $id)) ? "{$m->brand} {$m->model_name}" : null,
@@ -153,19 +198,61 @@ class CatalogController extends Controller
         $active = [];
         foreach ($labels as $key => $label) {
             if (isset($filters[$key]) && ($text = $label($filters[$key]))) {
-                $active[] = ['label' => $text, 'url' => route('catalog.index', collect($filters)->except($key)->all())];
+                $active[] = $this->activeFilter($text, collect($filters)->except($key)->all());
             }
         }
 
         // As duas datas são um só filtro
         if (isset($filters['start_date'], $filters['end_date'])) {
-            $active[] = [
-                'label' => 'livre de '.Format::date(Carbon::parse($filters['start_date'])).' a '.Format::date(Carbon::parse($filters['end_date'])),
-                'url' => route('catalog.index', collect($filters)->except(['start_date', 'end_date'])->all()),
-            ];
+            $active[] = $this->activeFilter(
+                'livre de '.Format::date(Carbon::parse($filters['start_date'])).' a '.Format::date(Carbon::parse($filters['end_date'])),
+                collect($filters)->except(['start_date', 'end_date'])->all()
+            );
         }
 
         return $active;
+    }
+
+    /**
+     * Uma etiqueta de filtro: o texto, o URL da pesquisa sem esse filtro e quantos resultados
+     * essa pesquisa teria ('count'), para o cliente saber o que ganha ao tirá-lo.
+     * É uma query (COUNT) por filtro ativo; normalmente são poucos.
+     */
+    private function activeFilter(string $label, array $filtersWithoutIt): array
+    {
+        return [
+            'label' => $label,
+            'url' => route('catalog.index', $filtersWithoutIt),
+            'count' => Machine::query()->filter($filtersWithoutIt)->count(),
+        ];
+    }
+
+    /**
+     * Primeiro dia (a partir de $from) em que a máquina fica livre $days dias seguidos.
+     * Percorre os períodos ocupados, que vêm ordenados pela data de início:
+     * se um período cai dentro da janela [candidato, candidato + dias − 1],
+     * o candidato passa para o dia a seguir ao fim desse período.
+     * Quando um período começa depois da janela, os seguintes também começam: pode parar.
+     * Fica no controller porque só serve para mostrar datas; a regra do conflito continua
+     * no AvailabilityService::conflictFor.
+     */
+    private function firstFreeDay(Collection $blockedPeriods, CarbonInterface $from, int $days = 1): Carbon
+    {
+        $candidate = Carbon::parse($from)->startOfDay();
+
+        foreach ($blockedPeriods as $period) {
+            $windowEnd = $candidate->copy()->addDays($days - 1);
+
+            if ($period['start']->gt($windowEnd)) {
+                break;
+            }
+
+            if ($period['end']->gte($candidate)) {
+                $candidate = $period['end']->copy()->startOfDay()->addDay();
+            }
+        }
+
+        return $candidate;
     }
 
     /**

@@ -19,7 +19,6 @@
         $authUser = auth()->user();
         $isAdmin = $authUser && method_exists($authUser, 'isAdmin') && $authUser->isAdmin();
         $cartCount = count(session('cart', []));
-        $group = request()->routeIs('catalog.index') ? request('group') : null;
         $adminLinks = [
             'Catálogo' => [
                 'admin.machines.index' => 'Máquinas',
@@ -43,7 +42,7 @@
     {{-- Barra fina de informação --}}
     <div class="agro-topbar d-none d-md-block">
         <div class="container d-flex justify-content-between small">
-            <span class="d-inline-flex align-items-center gap-1"><x-icon name="map-pin" :size="14" /> Levantamento em 6 ilhas dos Açores</span>
+            <span class="d-inline-flex align-items-center gap-1"><x-icon name="map-pin" :size="14" /> Levantamento em 6 localidades, em 4 ilhas dos Açores</span>
             <span>Primeiro paga, depois leva · Preço por dia, sem surpresas</span>
         </div>
     </div>
@@ -59,19 +58,11 @@
             </button>
 
             <div class="collapse navbar-collapse" id="mainNav">
-                {{-- Centro: catálogo (tudo), Máquinas e Acessórios; o item da página atual fica marcado --}}
+                {{-- Centro: Catálogo e Como funciona. Máquinas/Acessórios são separadores dentro do catálogo --}}
                 <ul class="navbar-nav mx-lg-auto agro-navbar__center">
                     <li class="nav-item">
-                        <a class="nav-link @if (request()->routeIs('catalog.*') && ! $group) active @endif" href="{{ route('catalog.index') }}"
-                           @if (request()->routeIs('catalog.index') && ! $group) aria-current="page" @endif>Catálogo</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @if ($group === 'maquinas') active @endif" href="{{ route('catalog.index', ['group' => 'maquinas']) }}"
-                           @if ($group === 'maquinas') aria-current="page" @endif>Máquinas</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link @if ($group === 'acessorios') active @endif" href="{{ route('catalog.index', ['group' => 'acessorios']) }}"
-                           @if ($group === 'acessorios') aria-current="page" @endif>Acessórios</a>
+                        <a class="nav-link @if (request()->routeIs('catalog.*')) active @endif" href="{{ route('catalog.index') }}"
+                           @if (request()->routeIs('catalog.index')) aria-current="page" @endif>Catálogo</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('home') }}#como-funciona">Como funciona</a>

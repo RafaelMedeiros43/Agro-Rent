@@ -182,14 +182,34 @@ $focus-ring-color: rgba($agro-green, .45);
     .machine-card__img { position: relative; background: $agro-sprout; }
     .machine-card__img img { object-fit: cover; height: 160px; width: 100%; display: block; }
     .machine-card__img .badge { position: absolute; top: .6rem; right: .6rem; }
+    // Sem fotografia: a ilustração da categoria fica num mosaico baixo (96px), para não gastar espaço
+    .machine-card__img--tile img { height: 96px; }
 
+    // "Em manutenção" no cartão: palha com texto terra (o amarelo-trigo fica para as ações, regra Trigo Raro)
+    .badge.badge--quiet {
+        background-color: $agro-straw !important;
+        color: $agro-soil !important;
+        border: 1px solid rgba($agro-soil, .35);
+    }
+
+    // Título: a categoria em destaque e, por baixo, a marca e o modelo
     .machine-card__title {
-        font-size: 1rem;
-        font-weight: 700;
-        margin-bottom: .25rem;
+        margin-bottom: .35rem;
 
         a { color: $agro-forest; text-decoration: none; }
         a:focus-visible { outline: 0; }
+    }
+    .machine-card__category {
+        display: block;
+        font-size: 1.15rem;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+    .machine-card__name {
+        display: block;
+        font-size: 1rem;
+        font-weight: 600;
+        color: $body-color;
     }
     .machine-card__meta {
         display: flex;
@@ -217,9 +237,7 @@ $focus-ring-color: rgba($agro-green, .45);
     .home-category:hover img, .home-category:hover .home-category__arrow { transform: none; }
 }
 
-// Filtros e barra de resultados do catálogo
-.catalog-filters legend { font-size: 1rem; }
-
+// Barra de resultados do catálogo
 .catalog-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -370,14 +388,58 @@ $focus-ring-color: rgba($agro-green, .45);
 
 .text-white-75 { color: rgba(#fff, .8) !important; }
 
-.catalog-tabs .nav-link {
-    color: $agro-forest;
-    font-weight: 600;
-    border: 1px solid rgba($agro-forest, .15);
-    margin-right: .5rem;
-    background: #fff;
+// Separadores do catálogo: Tudo / Máquinas / Acessórios (botões grandes em pílula)
+.catalog-types,
+.catalog-subtypes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
 }
-.catalog-tabs .nav-link.active { background: $agro-green; border-color: $agro-green; color: #fff; }
+.catalog-types + .catalog-subtypes { margin-top: .75rem; }
+
+.catalog-types__link,
+.catalog-subtypes__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    border-radius: 50rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: $agro-forest;
+    border: 1px solid rgba($agro-forest, .2);
+    background: #fff;
+
+    &:hover { background: $agro-sprout; color: $agro-forest; }
+}
+
+// Tipo: o maior (3rem de altura); o ativo fica verde cheio
+.catalog-types__link {
+    min-height: 3rem;
+    padding: .5rem 1.25rem;
+    font-size: 1.05rem;
+
+    &.active,
+    &.active:hover { background: $agro-green; border-color: $agro-green; color: #fff; }
+}
+
+// Subcategoria: um pouco mais pequena; a ativa fica rebento com borda verde
+.catalog-subtypes__link {
+    min-height: 2.75rem;
+    padding: .35rem 1rem;
+
+    &.active,
+    &.active:hover {
+        background: $agro-sprout;
+        border-color: $agro-green;
+        box-shadow: 0 0 0 1px $agro-green; // borda de 2px sem mudar o tamanho
+    }
+}
+
+// No telemóvel, os três tipos dividem a largura toda
+@include media-breakpoint-down(sm) {
+    .catalog-types__link { flex: 1 1 0; padding-left: .5rem; padding-right: .5rem; }
+}
 
 // ---------- 11. Página inicial ----------
 .home-hero {
@@ -529,6 +591,32 @@ $focus-ring-color: rgba($agro-green, .45);
 .catalog-search {
     background: #fff;
 }
+// Instrução por baixo da pergunta: tamanho do texto normal e cor legível (não o cinzento pequeno)
+.catalog-search__hint {
+    font-size: 1rem;
+    color: $body-color;
+    margin-bottom: 1rem;
+}
+// "Mais filtros": botão com ar de link, por baixo dos campos, com área de toque confortável
+.catalog-search__more {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    margin-top: .5rem;
+    padding-left: 0;
+    padding-right: 0;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; text-underline-offset: .2em; }
+}
+// Painel dos outros filtros: dentro da mesma caixa, separado por uma linha fina
+.catalog-search__panel {
+    margin-top: .5rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba($agro-forest, .1);
+}
 
 // Paginação: "Página x de y" com botões grandes
 .catalog-pagination {
@@ -544,7 +632,17 @@ $focus-ring-color: rgba($agro-green, .45);
         min-height: 2.75rem;
     }
 }
-.catalog-pagination__status { color: $agro-soil; font-weight: 600; }
+.catalog-pagination__status { flex: 1 1 auto; text-align: center; color: $agro-soil; font-weight: 600; }
+
+// No telemóvel: "Página x de y" numa linha por cima e os quatro botões em duas linhas de dois
+@include media-breakpoint-down(sm) {
+    .catalog-pagination {
+        flex-wrap: wrap;
+
+        .btn { flex: 1 1 calc(50% - .75rem); justify-content: center; }
+    }
+    .catalog-pagination__status { order: -1; flex-basis: 100%; }
+}
 
 // Períodos ocupados no detalhe, junto às datas
 .busy-periods__item {
@@ -566,6 +664,13 @@ $focus-ring-color: rgba($agro-green, .45);
 
 // Foto (ou imagem de exemplo) do detalhe
 .machine-photo { height: 380px; }
+// Sem fotografia, a ilustração da categoria fica mais baixa (só aparece em ecrãs grandes)
+.machine-photo--placeholder { height: 280px; }
+
+// "Próxima data livre" no detalhe: a data em destaque (a frase fica na cor do texto à volta)
+.next-free {
+    strong { color: $agro-forest; font-weight: 800; }
+}
 
 // Títulos sem linhas desequilibradas; parágrafos sem palavras sozinhas no fim
 .text-balance { text-wrap: balance; }

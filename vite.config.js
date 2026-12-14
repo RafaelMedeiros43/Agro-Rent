@@ -4,7 +4,8 @@ import laravel from 'laravel-vite-plugin';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/scss/app.scss', 'resources/js/app.js'],
+            // charts.js é uma entrada à parte: só o dashboard a carrega
+            input: ['resources/scss/app.scss', 'resources/js/app.js', 'resources/js/charts.js'],
             refresh: true,
         }),
     ],

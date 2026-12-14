@@ -28,10 +28,10 @@
                         <x-form.input name="password" label="Palavra-passe" type="password" required autocomplete="new-password" />
                         <x-form.input name="password_confirmation" label="Confirmar palavra-passe" type="password" required autocomplete="new-password" />
 
-                        <button type="submit" class="btn btn-success w-100">Criar conta</button>
+                        <button type="submit" class="btn btn-primary w-100">Criar conta</button>
                     </form>
 
-                    <p class="small mt-3 mb-0">Já tem conta? <a href="{{ route('login') }}">Entrar</a></p>
+                    <p class="mt-3 mb-0">Já tem conta? <a href="{{ route('login') }}">Entrar</a></p>
                 </div>
             </div>
         </div>

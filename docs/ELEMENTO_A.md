@@ -414,3 +414,49 @@ alteração no `AppServiceProvider`. Suite completa: 291 testes, 0 falhas.
 > "As palavras-passe ficam com hash bcrypt. Contra CSRF, todos os formulários têm `@csrf` e um pedido sem token
 > dá 419; contra XSS, o Blade escapa tudo com `{{ }}`; contra injeção de SQL, só usamos Eloquent com parâmetros.
 > Em produção o `AppServiceProvider` força HTTPS. Cada uma destas proteções tem um teste no `SecurityTest`."
+
+---
+
+## A8 — Ajustes de interface: login com as cores do tema e Chart.js só no dashboard
+
+**Objetivo (RNF04, desempenho):** as páginas de autenticação seguirem o tema do site (`DESIGN.md`) e as páginas
+públicas não descarregarem o Chart.js, que só é usado no dashboard do admin.
+
+### Ficheiros
+| Ficheiro | O que faz |
+|---|---|
+| `resources/views/auth/login.blade.php` | Botão "Entrar" com `btn-primary` (verde do campo) em vez de `btn-success`; ligações "Esqueci-me da palavra-passe" e "Criar conta" em tamanho normal (sem `small`). |
+| `resources/views/auth/register.blade.php` | Botão "Criar conta" com `btn-primary`; "Já tem conta? Entrar" em tamanho normal. |
+| `resources/views/auth/forgot-password.blade.php` | Botão "Enviar ligação" com `btn-primary`; "Voltar a entrar" em tamanho normal. |
+| `resources/views/auth/reset-password.blade.php` | Botão "Guardar palavra-passe" com `btn-primary`. |
+| `resources/js/charts.js` (novo) | Importa o `chart.js/auto` e põe-no em `window.Chart`. É uma entrada do Vite à parte. |
+| `resources/js/app.js` | Deixa de importar o Chart.js. Continua com o Bootstrap e ganha dois pequenos comportamentos dos formulários (o "Até" não deixa escolher antes do "De"; os campos `.js-autosubmit` submetem o formulário ao mudar). |
+| `vite.config.js` | `resources/js/charts.js` acrescentado ao `input`. |
+| `resources/views/dashboard/admin.blade.php` | `@vite('resources/js/charts.js')` no início do `@push('scripts')`, antes do script que desenha os gráficos. |
+
+**Decisões e porquê:**
+- **`btn-primary` em vez de `btn-success`:** no tema, o verde-folha (`success`, #4caf50) é para estados e destaques;
+  as ações principais usam o verde do campo (`primary`). Assim o login tem o mesmo aspeto que o resto do site.
+- **Ligações em tamanho normal:** os clientes são sobretudo agricultores mais velhos (`PRODUCT.md`); texto pequeno
+  em ligações importantes dificulta a leitura.
+- **Chart.js numa entrada à parte:** antes estava no `app.js`, que todas as páginas carregam. Agora o `app.js`
+  passou de ~364 kB para ~143 kB e o Chart.js (~221 kB) só é descarregado no dashboard do admin. O dashboard do
+  cliente não tem gráficos, por isso não o carrega.
+- **Ordem dos scripts:** o `@vite` gera um `<script type="module">`, que só corre depois de a página ser lida, mas
+  sempre antes do `DOMContentLoaded`. O script dos gráficos já esperava pelo `DOMContentLoaded`, por isso o
+  `window.Chart` existe quando os gráficos são desenhados.
+
+### Testes
+Não houve testes novos: são alterações de aspeto e de carregamento de scripts, sem lógica nova. Os testes de
+autenticação, perfil e dashboard continuam a passar, e a suite completa dá 324 testes, 0 falhas. Verificado no
+servidor local: login de admin e de cliente, palavra-passe errada com a mensagem em pt, e o HTML do dashboard
+do admin inclui o `charts.js` antes do script dos gráficos (a página inicial e o catálogo já não o incluem).
+
+### Commit do A8 (sugerido)
+`fix: login com as cores do tema e Chart.js só no dashboard`
+
+### Como explicar na defesa (resumo)
+> "As páginas do Breeze foram adaptadas ao tema: o botão principal é `btn-primary`, como no resto do site, e as
+> ligações têm letra normal para serem fáceis de ler. O Chart.js passou para uma entrada do Vite separada
+> (`charts.js`), incluída só no dashboard do admin com `@vite`; as outras páginas descarregam menos ~221 kB de
+> JavaScript, o que conta nas ligações móveis das ilhas."

@@ -122,6 +122,8 @@
 @endsection
 
 @push('scripts')
+    {{-- Chart.js só nesta página (módulo: corre antes do DOMContentLoaded do script abaixo) --}}
+    @vite('resources/js/charts.js')
     @php
         // Dados para os gráficos (passados ao JavaScript com @json)
         $statusLabels = array_map(fn ($value) => MachineStatus::from($value)->label(), array_keys($machinesByStatus));

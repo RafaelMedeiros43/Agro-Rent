@@ -18,7 +18,7 @@
                         <x-form.input name="password" label="Nova palavra-passe" type="password" required autofocus autocomplete="new-password" />
                         <x-form.input name="password_confirmation" label="Confirmar palavra-passe" type="password" required autocomplete="new-password" />
 
-                        <button type="submit" class="btn btn-success w-100">Guardar palavra-passe</button>
+                        <button type="submit" class="btn btn-primary w-100">Guardar palavra-passe</button>
                     </form>
                 </div>
             </div>

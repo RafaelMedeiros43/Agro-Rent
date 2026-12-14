@@ -32,41 +32,56 @@
     </nav>
 
     <div class="row g-4">
-        {{-- Galeria de fotografias (carrossel do Bootstrap) --}}
-        <div class="col-lg-7">
-            <div id="machinePhotos" class="carousel slide bg-white rounded shadow-sm" data-bs-ride="false">
-                <div class="carousel-inner rounded">
-                    @foreach ($images as $url)
-                        <div class="carousel-item @if ($loop->first) active @endif">
-                            <img src="{{ $url }}" class="d-block w-100 object-fit-cover machine-photo"
-                                 alt="{{ $hasPhoto ? $machine->display_name.' — fotografia '.$loop->iteration : '' }}">
-                        </div>
-                    @endforeach
-                </div>
-                @if ($images->count() > 1)
-                    <button class="carousel-control-prev" type="button" data-bs-target="#machinePhotos" data-bs-slide="prev">
-                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Anterior</span>
-                    </button>
-                    <button class="carousel-control-next" type="button" data-bs-target="#machinePhotos" data-bs-slide="next">
-                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Seguinte</span>
-                    </button>
-                @endif
+        {{--
+            Galeria de fotografias (carrossel do Bootstrap).
+            No telemóvel fica depois do pedido (order-2), para "Pedir esta máquina" aparecer logo.
+            Sem fotografias reais, a imagem de exemplo é mais pequena e não aparece no telemóvel.
+        --}}
+        @if (! $hasPhoto)
+            <div class="col-lg-7 order-2 order-lg-1 d-none d-lg-block">
+                <img src="{{ $images->first() }}" class="d-block w-100 object-fit-cover rounded shadow-sm machine-photo machine-photo--placeholder" alt="">
             </div>
-        </div>
+        @else
+            <div class="col-lg-7 order-2 order-lg-1">
+                <div id="machinePhotos" class="carousel slide bg-white rounded shadow-sm" data-bs-ride="false">
+                    <div class="carousel-inner rounded">
+                        @foreach ($images as $url)
+                            <div class="carousel-item @if ($loop->first) active @endif">
+                                <img src="{{ $url }}" class="d-block w-100 object-fit-cover machine-photo"
+                                     alt="{{ $machine->display_name.' — fotografia '.$loop->iteration }}">
+                            </div>
+                        @endforeach
+                    </div>
+                    @if ($images->count() > 1)
+                        <button class="carousel-control-prev" type="button" data-bs-target="#machinePhotos" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Anterior</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#machinePhotos" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Seguinte</span>
+                        </button>
+                    @endif
+                </div>
+            </div>
+        @endif
 
-        {{-- Características e pedido --}}
-        <div class="col-lg-5">
+        {{-- Características e pedido (no telemóvel vem primeiro) --}}
+        <div class="col-lg-5 order-1 order-lg-2">
             <div class="card mb-4">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start gap-2">
                         <h1 class="h4 mb-1">{{ $machine->display_name }}</h1>
-                        {{-- Com datas: livre/ocupada nessas datas. Sem datas: o estado de hoje --}}
+                        {{--
+                            Com datas: livre/ocupada nessas datas.
+                            Sem datas: "Ocupada até ..." se houver um aluguer ou manutenção hoje; senão o estado da máquina
+                        --}}
                         @if ($stay)
                             <span class="badge {{ $conflict ? 'text-bg-danger' : 'text-bg-success' }}">
                                 {{ $conflict ? 'Ocupada nestas datas' : 'Livre nestas datas' }}
                             </span>
+                        @elseif ($busyUntil && $machine->status !== MachineStatus::Indisponivel)
+                            <span class="badge text-bg-danger">Ocupada até {{ Format::date($busyUntil) }}</span>
                         @else
                             <x-status-badge :status="$machine->status" />
                         @endif
@@ -80,8 +95,7 @@
                         <dd class="col-7">{{ $machine->equipmentModel->category->type }}</dd>
                         <dt class="col-5">Marca e modelo</dt>
                         <dd class="col-7">{{ $machine->equipmentModel->brand }} {{ $machine->equipmentModel->model_name }}</dd>
-                        <dt class="col-5 text-body-secondary fw-normal">Matrícula</dt>
-                        <dd class="col-7 text-body-secondary">{{ $machine->license_plate }}</dd>
+
                     </dl>
                     @if ($machine->equipmentModel->category->description)
                         <p class="text-body-secondary text-pretty mt-3 mb-0">{{ $machine->equipmentModel->category->description }}</p>
@@ -112,25 +126,34 @@
                             <div class="row g-2 mb-2">
                                 <div class="col-sm-6">
                                     <label for="start_date" class="form-label">De</label>
-                                    <input type="date" name="start_date" id="start_date" min="{{ today()->toDateString() }}"
+                                    <input type="date" name="start_date" id="start_date" min="{{ $minDate }}"
                                            class="form-control js-start-date @error('start_date') is-invalid @enderror"
                                            value="{{ $startValue }}" required
-                                           @error('start_date') aria-describedby="start_date_error" @enderror>
+                                           @error('start_date') aria-invalid="true" aria-describedby="start_date_error" @enderror>
                                     @error('start_date') <div class="invalid-feedback" id="start_date_error">{{ $message }}</div> @enderror
                                 </div>
                                 <div class="col-sm-6">
                                     <label for="end_date" class="form-label">Até</label>
-                                    <input type="date" name="end_date" id="end_date" min="{{ $startValue ?: today()->toDateString() }}"
+                                    <input type="date" name="end_date" id="end_date" min="{{ $startValue ?: $minDate }}"
                                            class="form-control js-end-date @error('end_date') is-invalid @enderror"
                                            value="{{ $endValue }}" required
-                                           @error('end_date') aria-describedby="end_date_error" @enderror>
+                                           @error('end_date') aria-invalid="true" aria-describedby="end_date_error" @enderror>
                                     @error('end_date') <div class="invalid-feedback" id="end_date_error">{{ $message }}</div> @enderror
                                 </div>
                             </div>
                             <button type="submit" class="btn {{ $stay ? 'btn-outline-primary' : 'btn-primary' }} w-100">
                                 {{ $stay ? 'Mudar datas' : 'Ver preço e disponibilidade' }}
                             </button>
+                            @if ($startValue || $endValue)
+                                {{-- Volta à página sem datas --}}
+                                <a href="{{ route('catalog.show', $machine) }}" class="d-inline-block mt-2">Limpar datas</a>
+                            @endif
                         </form>
+
+                        {{-- Ocupada hoje e sem datas escolhidas: diz logo quando volta a estar livre --}}
+                        @if (! $stay && $busyUntil && $nextFreeDate)
+                            <p class="next-free mb-3">Próxima data livre: <strong>{{ Format::date($nextFreeDate) }}</strong></p>
+                        @endif
 
                         @if ($conflict)
                             {{-- Datas ocupadas: explica porquê e não deixa pedir --}}
@@ -139,6 +162,12 @@
                                 <div>
                                     <strong>{{ $conflict }}</strong>
                                     Escolha outras datas; os períodos ocupados estão em baixo.
+                                    @if ($nextFreeDate)
+                                        <p class="next-free mb-0 mt-2">Primeira data livre: <strong>{{ Format::date($nextFreeDate) }}</strong></p>
+                                    @endif
+                                    @if ($otherMachinesUrl)
+                                        <a href="{{ $otherMachinesUrl }}" class="d-inline-block mt-2">Ver outras máquinas livres nestas datas</a>
+                                    @endif
                                 </div>
                             </div>
                         @elseif ($total)

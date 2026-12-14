@@ -37,7 +37,7 @@
 
     {{-- Pesquisa rápida, por cima do fim do destaque --}}
     <div class="container home-search-wrap">
-        <form method="GET" action="{{ route('catalog.index') }}" class="home-search card border-0">
+        <form method="GET" action="{{ route('catalog.index') }}#resultados" class="home-search card border-0">
             <div class="card-body p-3 p-lg-4">
                 <div class="row g-2 align-items-end">
                     <div class="col-md-6 col-lg-3">
@@ -112,7 +112,7 @@
                     @foreach ($list as $category)
                         @php $slug = Str::slug($category->type); @endphp
                         <div class="col-sm-6 col-lg-4">
-                            <a href="{{ route('catalog.index', ['group' => $group, 'category_id' => $category->id]) }}" class="home-category">
+                            <a href="{{ route('catalog.index', ['group' => $group, 'category_id' => $category->id]) }}#resultados" class="home-category">
                                 <img src="{{ asset(file_exists(public_path("images/placeholders/{$slug}.svg")) ? "images/placeholders/{$slug}.svg" : 'images/placeholders/maquina.svg') }}"
                                      alt="" loading="lazy">
                                 <div class="home-category__overlay">

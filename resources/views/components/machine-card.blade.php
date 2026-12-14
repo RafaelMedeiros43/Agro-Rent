@@ -13,26 +13,31 @@
 @php
     // As datas da pesquisa vão no link, para o detalhe já as ter preenchidas
     $url = route('catalog.show', [$machine] + ($stay['query'] ?? []));
-    // Sem fotografias, a imagem é a ilustração da categoria: é decorativa (alt vazio)
+    // Sem fotografias, a imagem é a ilustração da categoria: é decorativa (alt vazio) e fica mais baixa
     $hasPhoto = ! empty($machine->image_paths);
     $total = $stay ? app(\App\Services\RentalService::class)->priceFor($machine, $stay['start'], $stay['end']) : null;
 @endphp
 
 <article class="card machine-card h-100 overflow-hidden">
-    <div class="machine-card__img">
+    <div @class(['machine-card__img', 'machine-card__img--tile' => ! $hasPhoto])>
         <img src="{{ $machine->cover_image_url }}" alt="{{ $hasPhoto ? $machine->display_name : '' }}" loading="lazy">
         {{-- Só se mostra o estado quando não é o normal (disponível). Com datas escolhidas, a lista
-             só tem máquinas livres nessas datas, por isso o estado de hoje não interessa. --}}
+             só tem máquinas livres nessas datas, por isso o estado de hoje não interessa.
+             "Em manutenção" fica num tom neutro (palha), para o amarelo-trigo ficar só para as ações. --}}
         @if ($machine->status !== MachineStatus::Disponivel && ! $stay)
-            <x-status-badge :status="$machine->status" />
+            <x-status-badge :status="$machine->status"
+                            :class="$machine->status === MachineStatus::Manutencao ? 'badge--quiet' : ''" />
         @endif
     </div>
     <div class="card-body d-flex flex-column">
-        <h2 class="machine-card__title">
-            <a href="{{ $url }}" class="stretched-link">{{ $machine->display_name }}</a>
-        </h2>
+        {{-- Primeiro o que é (a categoria), depois a marca e o modelo --}}
+        <h3 class="machine-card__title">
+            <a href="{{ $url }}" class="stretched-link">
+                <span class="machine-card__category">{{ $machine->equipmentModel->category->type }}</span>
+                <span class="machine-card__name">{{ $machine->display_name }}</span>
+            </a>
+        </h3>
         <p class="machine-card__meta">
-            {{ $machine->equipmentModel->category->type }}
             <span class="d-inline-flex align-items-center gap-1">
                 <x-icon name="map-pin" :size="16" />{{ $machine->location->label }}
             </span>

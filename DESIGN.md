@@ -189,7 +189,8 @@ dias no seu telemóvel ou computador.
 - **Display** (700, 3,5rem / `display-4`, entrelinha 1,2, espaçamento -0,02em): só o título do destaque da
   página inicial, em branco com uma sombra leve.
 - **Headline** (700, 1,75rem / `h3`): título de cada página, no `<x-page-header>`.
-- **Title** (700, 1rem): cabeçalhos de cartões e nomes de máquinas (`h6` no cartão do catálogo).
+- **Title** (700, 1rem): cabeçalhos de cartões. No cartão do catálogo o título é um `h3` (os resultados são o
+  `h2`): a categoria a 800 e 1,15rem, e por baixo a marca e o modelo a 600 e 1rem.
 - **Body** (400, 1rem, entrelinha 1,5): texto corrido e formulários.
 - **Label** (700, 0,8rem, maiúsculas, espaçamento 0,03em): cabeçalhos de tabelas, rótulos dos números,
   cabeçalhos dos menus e títulos do rodapé (0,06em).
@@ -203,7 +204,8 @@ dias no seu telemóvel ou computador.
 - Grelha e contentor do Bootstrap 5 (`.container`), com os pontos de quebra padrão: 576, 768, 992, 1200 e
   1400px. A barra de topo só aparece a partir de 768px; o menu colapsa abaixo de 992px.
 - Espaçamento na escala do Bootstrap (0,25 · 0,5 · 1 · 1,5 · 3rem). Os cabeçalhos de página têm 1,5rem por baixo.
-- Catálogo em grelha de cartões de altura igual (`h-100`), com a imagem a 180px de altura.
+- Catálogo sem coluna lateral: caixa de pesquisa a toda a largura e, por baixo, a grelha de cartões de altura igual
+  (`h-100`), com 1 coluna no telemóvel, 2 a partir de 576px, 3 a partir de 992px e 4 a partir de 1200px.
 - A pesquisa da página inicial sobrepõe-se ao fim do destaque (margem de -3rem) para ligar a promessa à ação.
 - A navbar fica fixa no topo (`sticky-top`) e o rodapé é empurrado para o fundo (`min-vh-100` + flex).
 
@@ -228,7 +230,7 @@ puro (exceto os menus suspensos). Há poucos níveis e cada um tem um papel.
 - Círculos para marcadores (números dos passos, ícones de vantagens, setas das categorias) e pílula para o
   contador do carrinho.
 - **Riscas de trigo:** uma risca amarela de 4–5px marca as fronteiras importantes (debaixo da navbar, por cima do
-  rodapé, no topo da caixa de pesquisa). Uma borda esquerda de 5px dá a cor de cada cartão de números.
+  rodapé, no topo da caixa de pesquisa da página inicial). Uma borda esquerda de 5px dá a cor de cada cartão de números.
 - **Campos lavrados:** riscas diagonais translúcidas (`repeating-linear-gradient`) nos destaques e na faixa de
   chamada à ação.
 - As imagens são cortadas com `object-fit: cover` dentro do cartão, sem cantos próprios.
@@ -247,7 +249,8 @@ Firmes e claros. Os botões do Bootstrap com peso 600 e cantos de 0,6rem.
 ### Navigation
 Uma faixa de campo: gradiente horizontal do verde-floresta para o verde do campo, com uma risca amarela de 4px por
 baixo. Links a branco 85%; ao passar o rato e na página ativa ficam amarelo-trigo, e o ativo ganha um sublinhado
-amarelo de 2px. Os links centrais (Máquinas, Acessórios, Como funciona) são maiores (1,05rem, 600). Por cima, uma
+amarelo de 2px. Os links centrais (Catálogo, Como funciona) são maiores (1,05rem, 600); Máquinas e Acessórios não estão
+no menu, são separadores dentro do catálogo (ver Type Tabs). Por cima, uma
 barra fina mais escura com informação de contacto (só em ecrãs médios ou maiores).
 
 ### Cards
@@ -255,10 +258,12 @@ Cartão branco, cantos de 0,6rem, borda verde a 8% e sombra de repouso. O cabeç
 verde-floresta a 700.
 
 ### Machine Card (componente-assinatura)
-A unidade do catálogo, toda clicável (o título é o link, com `stretched-link`). Imagem de 160px; o badge de
-estado só aparece quando a máquina não está "Disponível" e não há datas escolhidas. Por baixo: nome da máquina
-(verde-floresta, 700), categoria e localização com a ilha ("Ponta Delgada (São Miguel)", com ícone de pino) em
-terra, preço diário (`.price-tag`) e, quando há datas, o total ("5 dias: 282,75 €"). Fecha com a pista "Ver
+A unidade do catálogo, toda clicável (o título `h3` é o link, com `stretched-link`). Fotografia real a 160px;
+sem fotografia, a ilustração da categoria fica num mosaico baixo de 96px (`.machine-card__img--tile`), para não
+gastar espaço. O badge de estado só aparece quando a máquina não está "Disponível" e não há datas escolhidas.
+Por baixo: primeiro o que é, a categoria ("Tratores", verde-floresta, 800, 1,15rem), depois a marca e o modelo
+("John Deere 6R 150", 600, 1rem, tinta), a localização com a ilha ("Ponta Delgada (São Miguel)", com ícone de
+pino) em terra, preço diário (`.price-tag`) e, quando há datas, o total ("5 dias: 282,75 €"). Fecha com a pista "Ver
 detalhes →" em verde do campo. Sobe 3px ao passar o rato; com o foco do teclado ganha um anel verde. A
 matrícula não aparece no cartão (só no detalhe).
 
@@ -267,17 +272,40 @@ Fundo rebento (#e8f3e4), uma faixa de chão um pouco mais escura e a silhueta da
 em verde do campo. Sem texto (o nome já está no cartão) e com `alt=""`, porque são decorativas.
 
 ### Search Box ("Quando e onde precisa?")
-A pergunta principal do catálogo, num cartão a toda a largura com uma risca de trigo no topo: De, Até, Ilha e
-"Pesquisar". Os restantes filtros (categoria, localidade, marca, modelo, preço) ficam em "Mais filtros",
-fechados por omissão; o Modelo só aparece depois de escolher a marca.
+A pergunta principal do catálogo, num cartão branco a toda a largura: a pergunta (`legend`), a instrução em texto
+normal (1rem, tinta, `.catalog-search__hint`) e uma linha com De, Até, Ilha e "Pesquisar" (o único botão
+principal do formulário; um rótulo vazio alinha-o com os campos e a linha usa `align-items-start`, para uma
+mensagem de erro não desalinhar os rótulos). Campos com erro têm `is-invalid`, `aria-invalid="true"` e
+`aria-describedby` para a mensagem.
+- **Mais filtros** (`.catalog-search__more`): botão com ar de link (ícone de filtro, 600, 2,75rem de altura) por
+  baixo dos campos, com o número de filtros em uso ("Mais filtros (2)").
+- **Painel** (`.catalog-search__panel`, `collapse` do Bootstrap): dentro da mesma caixa, separado por uma linha
+  fina, numa linha de campos: Localidade, Marca, Modelo (só depois de escolher a marca), "Mínimo (€/dia)" e
+  "Máximo (€/dia)" (não "Até", para não confundir com a data), e um "Pesquisar" de contorno com o mesmo nome.
+  Fechado por omissão; abre sozinho quando algum destes filtros está em uso ou tem erro.
+- **Ordenar** fica na barra dos resultados e muda a lista logo ao escolher (`.js-autosubmit`); o botão
+  "Ordenar" só existe dentro de `<noscript>`.
+
+### Type Tabs / Subcategory Tabs
+Por baixo do título do catálogo e antes da caixa de pesquisa (sempre visíveis, sem abrir "Mais filtros").
+- **Type Tabs** (`.catalog-types`): "Tudo", "Máquinas" (ícone trator) e "Acessórios" (ícone chave), em pílulas
+  brancas de 3rem de altura, 1,05rem a 600, texto verde-floresta. O separador ativo fica verde do campo cheio com
+  texto branco. No telemóvel os três dividem a largura toda.
+- **Subcategory Tabs** (`.catalog-subtypes`): só aparecem com um tipo escolhido. "Todas" e uma pílula por
+  subcategoria (ex.: Máquinas → Tratores), com 2,75rem de altura. A ativa fica rebento com borda verde de 2px.
+- São links normais (GET, sem JavaScript) com `aria-current="page"` no ativo; mantêm as datas e os outros filtros,
+  mas mudar de tipo tira a subcategoria. Por isso o tipo e a subcategoria não aparecem nos Filter Chips.
 
 ### Filter Chips
 Os filtros em uso aparecem por cima dos resultados como etiquetas em pílula (rebento, texto verde-floresta 600,
-2,75rem de altura) com um × para tirar cada um. No estado vazio, os mesmos filtros aparecem como botões
-"Tirar «…»".
+2,75rem de altura) com um × para tirar cada um. Com 0 resultados, as etiquetas e o "Ordenar" desaparecem e os
+filtros aparecem só no estado vazio, como botões "Tirar «…» — N resultados", do que dá mais resultados para o que
+dá menos. Os links do catálogo (subcategorias, etiquetas, páginas, estado vazio) acabam em `#resultados`; só os
+Type Tabs ficam no topo da página.
 
 ### Pagination
-"Anterior" e "Seguinte" como botões de contorno com 2,75rem de altura, e "Página x de y" ao centro em terra.
+"Primeira", "Anterior", "Seguinte" e "Última" como botões de contorno com 2,75rem de altura, e "Página x de y" ao
+centro em terra. No telemóvel, "Página x de y" fica numa linha por cima e os quatro botões em duas linhas de dois.
 
 ### Busy Periods
 No detalhe, por baixo das datas: lista "dd/mm/aaaa – dd/mm/aaaa · Alugada/Manutenção". Com datas escolhidas, o
@@ -293,7 +321,9 @@ direita.
 
 ### Status Badge
 Um badge do Bootstrap com a cor dada pelo próprio enum (`badge()`) e o texto em português (`label()`). Máquina:
-Disponível = verde-folha, Em manutenção = trigo, Indisponível = vermelho.
+Disponível = verde-folha, Em manutenção = trigo, Indisponível = vermelho. No Machine Card, "Em manutenção" usa o
+modificador `.badge--quiet` (palha #fff4cc com texto terra #6b4f2a e borda terra a 35%), para não competir com o
+amarelo-trigo das ações (The Trigo Raro Rule); o enum não muda.
 
 ### Rental Steps (componente-assinatura)
 A linha do tempo do aluguer: Pendente → Aprovado → Ativo → Devolvido, em blocos de 0,85rem a 600. Os passos por

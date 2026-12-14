@@ -37,7 +37,7 @@ class AvailabilityService
             ->first();
 
         if ($rental) {
-            return 'A máquina já está alugada entre '.Format::date($rental->start_date).' e '.Format::date($rental->end_date).'.';
+            return 'A máquina já está alugada '.$this->period($rental->start_date, $rental->end_date).'.';
         }
 
         $maintenance = $machine->maintenanceLogs()
@@ -47,10 +47,22 @@ class AvailabilityService
             ->first();
 
         if ($maintenance) {
-            return 'A máquina está em manutenção entre '.Format::date($maintenance->start_date).' e '.Format::date($maintenance->end_date).'.';
+            return 'A máquina está em manutenção '.$this->period($maintenance->start_date, $maintenance->end_date).'.';
         }
 
         return null;
+    }
+
+    /**
+     * Texto do período para as mensagens: "no dia 17/12/2026" (um só dia) ou "entre 10/01/2027 e 12/01/2027".
+     */
+    private function period(CarbonInterface $start, CarbonInterface $end): string
+    {
+        if ($start->isSameDay($end)) {
+            return 'no dia '.Format::date($start);
+        }
+
+        return 'entre '.Format::date($start).' e '.Format::date($end);
     }
 
     /**
